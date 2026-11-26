@@ -57,6 +57,13 @@ namespace FarmGuard
         {
             // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
             // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
+            if (PauseMenu.IsPaused)
+            {
+                // Tombol yang ditekan selama jeda tidak dijalankan setelah permainan dilanjutkan.
+                _jumpQueued = false;
+                _attackQueued = false;
+                return;
+            }
             if (GameInput.JumpPressed)
                 _jumpQueued = true;
             if (GameInput.AttackHeld)

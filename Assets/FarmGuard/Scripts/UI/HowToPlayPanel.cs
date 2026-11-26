@@ -38,6 +38,7 @@ namespace FarmGuard
             "<b>A / D</b> or <b>Left / Right Arrow</b><pos=52%>Move left / right\n" +
             "<b>W</b>, <b>Up Arrow</b> or <b>Space</b><pos=52%>Jump\n" +
             "<b>J</b>, <b>X</b> or <b>Left Click</b><pos=52%>Attack — hold to keep attacking\n" +
+            "<b>P</b> or <b>Pause button</b><pos=52%>Pause / continue\n" +
             "<b>Esc</b><pos=52%>Open / close the menu\n" +
             "<b>F11</b><pos=52%>Toggle fullscreen\n" +
             "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack";

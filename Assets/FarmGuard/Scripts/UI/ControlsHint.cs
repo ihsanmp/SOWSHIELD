@@ -11,7 +11,7 @@ namespace FarmGuard
 
         public const string Text =
             "<b>A/D</b> or <b>Arrows</b>: move     <b>W</b> / <b>Space</b>: jump     " +
-            "<b>J</b> / <b>X</b> / <b>Click</b>: attack (hold)     <b>Esc</b>: menu";
+            "<b>J</b> / <b>X</b> / <b>Click</b>: attack (hold)     <b>P</b>: pause     <b>Esc</b>: menu";
 
         CanvasGroup _group;
         float _t;

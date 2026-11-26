@@ -11,6 +11,7 @@ namespace FarmGuard
     ///   Serang : J, K, X, klik kiri mouse (bukan di atas tombol UI), tombol kiri gamepad (X) / RT.
     ///            Tahan tombol serang untuk menyerang terus-menerus.
     ///   Menu   : Esc / Start untuk membuka/menutup popup setting di gameplay.
+    ///   Jeda   : P / Select untuk pause dan continue (Esc juga melanjutkan saat dijeda).
     /// Semua tombol keyboard bekerja di semua keyboard yang terpasang.
     /// </summary>
     public static class GameInput
@@ -20,6 +21,7 @@ namespace FarmGuard
         static InputAction _attackKeys;
         static InputAction _attackMouse;
         static InputAction _menu;
+        static InputAction _pause;
 
         static void Ensure()
         {
@@ -46,11 +48,26 @@ namespace FarmGuard
             _menu.AddBinding("<Keyboard>/escape");
             _menu.AddBinding("<Gamepad>/start");
 
+            _pause = new InputAction("Pause", InputActionType.Button);
+            _pause.AddBinding("<Keyboard>/p");
+            _pause.AddBinding("<Gamepad>/select");
+
             _move.Enable();
             _jump.Enable();
             _attackKeys.Enable();
             _attackMouse.Enable();
             _menu.Enable();
+            _pause.Enable();
+        }
+
+        /// <summary>P / Select gamepad: jeda atau lanjutkan permainan.</summary>
+        public static bool PausePressed
+        {
+            get
+            {
+                Ensure();
+                return _pause.WasPressedThisFrame();
+            }
         }
 
         /// <summary>Arah jalan: -1 (kiri) sampai 1 (kanan).</summary>

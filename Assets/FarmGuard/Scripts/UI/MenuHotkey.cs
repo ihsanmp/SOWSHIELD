@@ -13,7 +13,7 @@ namespace FarmGuard
 
         void Update()
         {
-            if (!GameInput.MenuPressed)
+            if (!GameInput.MenuPressed || PauseMenu.IsPaused || PauseMenu.ChangedThisFrame)
                 return;
             var closedSomething = false;
             foreach (var panel in otherPanels)

@@ -889,6 +889,19 @@ namespace FarmGuard.EditorTools
             hint.gameObject.AddComponent<ControlsHint>();
             TextAt(hint.transform, "Label", ControlsHint.Text, 0f, 0f, 900f, 34f, 16f, Color.white, TextAlignmentOptions.Center);
 
+            // Pause: ikon di bawah tombol upgrade, layar jeda (paling atas) dengan tombol CONTINUE.
+            var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 83f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
+            var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, 0.55f));
+            overlay.raycastTarget = true;
+            TextAt(overlay.transform, "Title", "PAUSED", 0f, 220f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
+                .GetComponent<TextOutline>().outlineWidth = 0.3f;
+            var cont = IconButton(overlay.transform, "Continue", S("settings/Continue3.png"), 476f, 310f, 200f, 73.6f, 0.4f, 0.4f);
+            var pause = hud.gameObject.AddComponent<PauseMenu>();
+            pause.pauseButton = pauseBtn;
+            pause.continueButton = cont;
+            pause.overlay = overlay.gameObject;
+            pause.panelsToClose = new[] { popup.gameObject, upPanel.gameObject };
+
             // Main
             var gm = main.gameObject.AddComponent<GameManager>();
             gm.player = p;
