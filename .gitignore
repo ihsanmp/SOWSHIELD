@@ -46,3 +46,5 @@ Thumbs.db
 
 # Hasil pengujian dan build lokal
 /Screenshots/
+# File sementara dari Test Framework saat build
+/Assets/Resources/PerformanceTestRun*
