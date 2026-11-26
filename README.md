@@ -10,6 +10,16 @@ Settings memakai slider musik; ada panel HOW TO PLAY.
 
 Kontrol: panah kiri/kanan = jalan, Space/Enter = lompat, X = serang, F11 = layar penuh, Esc = tutup panel HOW TO PLAY.
 
+## Versi Windows (.exe)
+Hasil build ada di `Builds\Windows\FarmGuard.exe` (folder `Builds` tidak masuk git). Seluruh isi folder
+`Builds\Windows` dibutuhkan, jadi salin satu folder itu kalau ingin memindahkan game. Game langsung dibuka layar penuh;
+F11 untuk beralih ke mode jendela.
+
+Membuat ulang .exe (Editor tertutup):
+```powershell
+& "D:\Unity\6000.3.25f1\Editor\Unity.exe" -batchmode -projectPath "D:\FarmGuard-Unity" -buildTarget Win64 -executeMethod FarmGuard.EditorTools.FarmGuardBuilder.BuildWindows -quit -logFile "D:\FarmGuard-Unity\Logs\build_windows.log"
+```
+
 ## Struktur
 | Folder | Isi |
 |---|---|
