@@ -880,6 +880,15 @@ namespace FarmGuard.EditorTools
             upAction.kind = MenuActions.Kind.ShowPanel;
             upAction.panel = upPanel.gameObject;
 
+            // Kontrol: Esc membuka/menutup menu, dan petunjuk kontrol yang memudar di awal permainan.
+            var hotkey = hud.gameObject.AddComponent<MenuHotkey>();
+            hotkey.settingsPopup = popup.gameObject;
+            hotkey.otherPanels = new[] { upPanel.gameObject };
+            var hint = ImageAt(hud, "ControlsHint", null, 126f, 600f, 900f, 34f, new Color(0f, 0f, 0f, 0.5f));
+            hint.gameObject.AddComponent<CanvasGroup>();
+            hint.gameObject.AddComponent<ControlsHint>();
+            TextAt(hint.transform, "Label", ControlsHint.Text, 0f, 0f, 900f, 34f, 16f, Color.white, TextAlignmentOptions.Center);
+
             // Main
             var gm = main.gameObject.AddComponent<GameManager>();
             gm.player = p;

@@ -1,12 +1,11 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace FarmGuard
 {
     /// <summary>
     /// Port dari Player1.tres.gd. Semua angka dalam piksel Godot per detik, dikonversi lewat Px.
-    /// Kontrol: panah kiri/kanan = jalan, Space/Enter = lompat, X = serang.
+    /// Kontrol: A/D atau panah = jalan, W/↑/Space = lompat, J/X/klik kiri = serang (tahan untuk terus menyerang).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class Player : MonoBehaviour
@@ -56,12 +55,11 @@ namespace FarmGuard
 
         void Update()
         {
-            var kb = Keyboard.current;
-            if (kb == null)
-                return;
-            if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
+            // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
+            if (GameInput.JumpPressed)
                 _jumpQueued = true;
-            if (kb.xKey.wasPressedThisFrame)
+            if (GameInput.AttackHeld)
                 _attackQueued = true;
 
             if (_regenActive)
@@ -88,10 +86,7 @@ namespace FarmGuard
 
         void HandleMovement(ref Vector2 velocity, float dt)
         {
-            var kb = Keyboard.current;
-            var direction = 0f;
-            if (kb != null)
-                direction = (kb.rightArrowKey.isPressed ? 1f : 0f) - (kb.leftArrowKey.isPressed ? 1f : 0f);
+            var direction = GameInput.Move;
             velocity.x = direction * Px.U(speed);
 
             var onFloor = IsOnFloor();

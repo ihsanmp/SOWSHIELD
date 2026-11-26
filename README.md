@@ -8,7 +8,17 @@ Settings memakai slider musik; ada panel HOW TO PLAY.
 1. Buka proyek di Unity Hub (`D:\FarmGuard-Unity`).
 2. Buka `Assets/FarmGuard/Scenes/Lobby.unity`, lalu tekan Play.
 
-Kontrol: panah kiri/kanan = jalan, Space/Enter = lompat, X = serang, F11 = layar penuh, Esc = tutup panel HOW TO PLAY.
+Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
+
+| Aksi | Keyboard | Mouse / Gamepad |
+|---|---|---|
+| Jalan | A/D atau panah kiri/kanan | Stik kiri / D-pad |
+| Lompat | W, panah atas, Space, Enter | Tombol A (bawah) |
+| Serang | J, K, X — tahan untuk menyerang terus | Klik kiri (bukan di atas tombol UI) / tombol X (kiri) / RT |
+| Menu | Esc: buka/tutup popup setting, tutup panel upgrade / HOW TO PLAY | Start |
+| Layar penuh | F11 | |
+
+Petunjuk kontrol singkat muncul di bawah layar selama 8 detik pertama gameplay.
 
 ## Versi Windows (.exe)
 Hasil build ada di `Builds\Windows\FarmGuard.exe` (folder `Builds` tidak masuk git). Seluruh isi folder

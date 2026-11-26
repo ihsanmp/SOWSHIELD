@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace FarmGuard
@@ -24,8 +23,7 @@ namespace FarmGuard
 
         void Update()
         {
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            if (GameInput.MenuPressed)
                 Hide();
         }
 
@@ -36,13 +34,13 @@ namespace FarmGuard
             "Protect the farm and survive as many days as you can. Every day has two phases:\n" +
             "•  <b>Battle (daytime)</b> — enemies come at you. It lasts 30 seconds on day 1 and gets 10 seconds longer each day, up to 3 minutes.\n" +
             "•  <b>Rest (night, 60 seconds)</b> — all enemies disappear and your HP is fully restored.\n\n" +
-            "<color=#ffd257><b>KEYBOARD CONTROLS</b></color>\n" +
-            "<b>Left / Right Arrow</b><pos=48%>Move left / right\n" +
-            "<b>Space</b> or <b>Enter</b><pos=48%>Jump\n" +
-            "<b>X</b><pos=48%>Attack\n" +
-            "<b>F11</b><pos=48%>Toggle fullscreen\n" +
-            "<b>Esc</b><pos=48%>Close this help panel\n" +
-            "<b>Mouse</b><pos=48%>Click buttons and icons";
+            "<color=#ffd257><b>CONTROLS</b></color>\n" +
+            "<b>A / D</b> or <b>Left / Right Arrow</b><pos=52%>Move left / right\n" +
+            "<b>W</b>, <b>Up Arrow</b> or <b>Space</b><pos=52%>Jump\n" +
+            "<b>J</b>, <b>X</b> or <b>Left Click</b><pos=52%>Attack — hold to keep attacking\n" +
+            "<b>Esc</b><pos=52%>Open / close the menu\n" +
+            "<b>F11</b><pos=52%>Toggle fullscreen\n" +
+            "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack";
 
         public const string RightColumn =
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
