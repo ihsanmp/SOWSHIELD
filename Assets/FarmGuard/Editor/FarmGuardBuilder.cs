@@ -1,0 +1,928 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace FarmGuard.EditorTools
+{
+    /// <summary>
+    /// Membangun seluruh game dari kode: pengaturan impor sprite, prefab, dan scene.
+    /// Semua posisi/ukuran diambil dari scene Godot asli (piksel, layar 1152x648, y ke bawah).
+    ///
+    /// Jalankan dari menu "FarmGuard/Build Everything", atau batchmode:
+    ///   Unity.exe -batchmode -projectPath D:\FarmGuard-Unity -executeMethod FarmGuard.EditorTools.FarmGuardBuilder.BuildAll -quit
+    /// </summary>
+    public static class FarmGuardBuilder
+    {
+        const string Root = "Assets/FarmGuard";
+        const string Art = Root + "/Art/";
+        const string PrefabDir = Root + "/Prefabs";
+        const string SceneDir = Root + "/Scenes";
+
+        static readonly Color PanelDark = new Color(0.1f, 0.1f, 0.1f, 0.6f);
+        static readonly Color Yellow = new Color32(0xff, 0xd2, 0x57, 0xff);
+        static readonly Color Body = new Color32(0xff, 0xf1, 0xd0, 0xff);
+
+        // Urutan gambar (Godot menggambar sesuai urutan node).
+        const int OrderBackground = -100, OrderFlag = -90, OrderCloud = -80, OrderCoop = 10, OrderGround = 20,
+            OrderPlayer = 30, OrderHearts = 31, OrderEnemy = 40, OrderCoin = 50;
+
+        // ------------------------------------------------------------------ entry points
+
+        [MenuItem("FarmGuard/Import TMP Essentials")]
+        public static void ImportTmpEssentials()
+        {
+            if (TMP_Settings.instance != null && TMP_Settings.defaultFontAsset != null)
+            {
+                Debug.Log("[FarmGuard] TMP Essentials sudah ada.");
+                return;
+            }
+            // TMP Essentials ada sebagai .unitypackage di dalam paket com.unity.ugui.
+            var ugui = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.ugui/package.json");
+            if (ugui == null)
+                throw new Exception("Paket com.unity.ugui tidak ditemukan.");
+            var package = Path.Combine(ugui.resolvedPath, "Package Resources", "TMP Essential Resources.unitypackage");
+            if (!File.Exists(package))
+                throw new Exception("TMP Essential Resources.unitypackage tidak ditemukan di " + package);
+            AssetDatabase.ImportPackage(package, false);
+            AssetDatabase.Refresh();
+            Debug.Log("[FarmGuard] TMP Essentials diimpor dari " + package);
+        }
+
+        [MenuItem("FarmGuard/Build Everything")]
+        public static void BuildAll()
+        {
+            if (TMP_Settings.defaultFontAsset == null)
+                throw new Exception("TMP Essentials belum diimpor. Jalankan FarmGuard/Import TMP Essentials dulu.");
+            ConfigureSprites();
+            ConfigureProject();
+            Directory.CreateDirectory(PrefabDir);
+            Directory.CreateDirectory(SceneDir);
+            var coin = BuildCoinPrefab();
+            var enemy1 = BuildEnemy1Prefab(coin);
+            var enemy2 = BuildEnemy2Prefab(coin);
+            var enemy3 = BuildEnemy3Prefab(coin);
+            var scenes = new[]
+            {
+                BuildLobbyScene(),
+                BuildSettingsScene(),
+                BuildGameplayScene(enemy1, enemy2, enemy3),
+                BuildGameOverScene()
+            };
+            EditorBuildSettings.scenes = scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FarmGuard] Build selesai: " + string.Join(", ", scenes));
+        }
+
+        /// <summary>
+        /// Menjalankan upgrade material URP yang biasanya diminta lewat dialog "URP Material upgrade"
+        /// saat Editor dibuka (impor ulang semua material lalu simpan versi). Bisa dijalankan di batchmode.
+        /// </summary>
+        [MenuItem("FarmGuard/Upgrade URP Materials")]
+        public static void UpgradeUrpMaterials()
+        {
+            var type = Type.GetType("UnityEditor.Rendering.Universal.MaterialPostprocessor, Unity.RenderPipelines.Universal.Editor");
+            if (type == null)
+                throw new Exception("MaterialPostprocessor URP tidak ditemukan.");
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            type.GetMethod("ReimportAllMaterials", flags)?.Invoke(null, null);
+            type.GetMethod("SaveAssetsToDisk", flags)?.Invoke(null, null);
+            Debug.Log("[FarmGuard] Material URP sudah di-upgrade.");
+        }
+
+        /// <summary>Build WebGL ke Builds/WebGL (tanpa kompresi, supaya bisa dibuka lewat server lokal sederhana).</summary>
+        public static void BuildWebGL() => BuildPlayer(BuildTarget.WebGL, "Builds/WebGL");
+
+        /// <summary>Build Windows ke Builds/Windows/FarmGuard.exe.</summary>
+        public static void BuildWindows() => BuildPlayer(BuildTarget.StandaloneWindows64, "Builds/Windows/FarmGuard.exe");
+
+        static void BuildPlayer(BuildTarget target, string location)
+        {
+            if (target == BuildTarget.WebGL)
+            {
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+                PlayerSettings.WebGL.decompressionFallback = false;
+            }
+            var options = new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                locationPathName = location,
+                target = target,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            Debug.Log($"[FarmGuard] Build {target}: {report.summary.result}, {report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} error");
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new Exception("Build gagal: " + report.summary.result);
+        }
+
+        // ------------------------------------------------------------------ import & project settings
+
+        static void ConfigureSprites()
+        {
+            var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "/Art" });
+            foreach (var guid in guids)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                var rel = path.Substring(Art.Length);
+                var changed = imp.textureType != TextureImporterType.Sprite;
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spritePixelsPerUnit = 100;
+                imp.filterMode = FilterMode.Point;
+                imp.mipmapEnabled = false;
+                imp.alphaIsTransparency = true;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.maxTextureSize = 4096;
+
+                var settings = new TextureImporterSettings();
+                imp.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                settings.spriteAlignment = (int)SpriteAlignment.Center;
+                if (rel.StartsWith("En2/") || rel.StartsWith("Flag/") || rel == "Background/tanah_gameplay.png")
+                    settings.spriteAlignment = (int)SpriteAlignment.TopLeft;
+                settings.spriteBorder = Vector4.zero;
+                if (rel == "UI/panel_brown.png")
+                    settings.spriteBorder = new Vector4(12, 12, 12, 12);
+                else if (rel.StartsWith("UI/button_brown"))
+                    settings.spriteBorder = new Vector4(10, 10, 10, 10);
+                else if (rel.StartsWith("UI/slider_track") || rel.StartsWith("UI/slider_fill"))
+                    settings.spriteBorder = new Vector4(4, 3, 4, 3);
+
+                var sheet = BossSheet(rel);
+                var mode = sheet != null ? SpriteImportMode.Multiple : SpriteImportMode.Single;
+                // Template 2D Unity 6 mengimpor sprite sebagai Multiple; mode harus diatur di settings juga,
+                // karena SetTextureSettings menimpa spriteImportMode dengan nilai yang dibaca di atas.
+                settings.spriteMode = (int)mode;
+                imp.SetTextureSettings(settings);
+                imp.spriteImportMode = mode;
+                imp.SaveAndReimport();
+                if (sheet != null)
+                {
+                    SliceSheet(imp, sheet);
+                    imp.SaveAndReimport();
+                }
+                _ = changed;
+            }
+        }
+
+        /// <summary>Memotong sprite sheet lewat API resmi (TextureImporter.spritesheet sudah usang di Unity 6).</summary>
+        static void SliceSheet(TextureImporter imp, SpriteMetaData[] sheet)
+        {
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            var provider = factory.GetSpriteEditorDataProviderFromObject(imp);
+            provider.InitSpriteEditorDataProvider();
+            var existing = provider.GetSpriteRects();
+            var rects = sheet.Select(m =>
+            {
+                var old = existing.FirstOrDefault(r => r.name == m.name);
+                return new SpriteRect
+                {
+                    name = m.name,
+                    rect = m.rect,
+                    alignment = SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f),
+                    spriteID = old != null ? old.spriteID : GUID.Generate()
+                };
+            }).ToArray();
+            provider.SetSpriteRects(rects);
+            var names = provider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            names?.SetNameFileIdPairs(rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)));
+            provider.Apply();
+        }
+
+        /// <summary>Potongan sprite sheet boss, dari AtlasTexture di Enemy3.tscn (Godot y ke bawah).</summary>
+        static SpriteMetaData[] BossSheet(string rel)
+        {
+            Rect[] godot;
+            if (rel == "MiniBoss1/AtkNoBG1.png")
+                godot = new[] { new Rect(0, 0, 263, 332), new Rect(273, 0, 263, 332), new Rect(0, 342, 263, 332), new Rect(0, 684, 263, 332), new Rect(273, 684, 263, 332) };
+            else if (rel == "MiniBoss1/JalanNoBG1.png")
+                godot = new[] { new Rect(0, 0, 256, 343), new Rect(256, 0, 256, 343), new Rect(512, 0, 256, 343), new Rect(768, 0, 256, 343) };
+            else
+                return null;
+            const float texH = 1024f;
+            var baseName = Path.GetFileNameWithoutExtension(rel);
+            return godot.Select((r, i) => new SpriteMetaData
+            {
+                name = $"{baseName}_{i}",
+                rect = new Rect(r.x, texH - r.y - r.height, r.width, r.height),
+                alignment = (int)SpriteAlignment.Center,
+                pivot = new Vector2(0.5f, 0.5f)
+            }).ToArray();
+        }
+
+        static void ConfigureProject()
+        {
+            Physics2D.gravity = new Vector2(0f, -10f); // 1000 px/s² di game asli
+            PlayerSettings.productName = "FarmGuard";
+            PlayerSettings.companyName = "FarmGuard";
+            PlayerSettings.defaultScreenWidth = 1152;
+            PlayerSettings.defaultScreenHeight = 648;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; // game asli langsung layar penuh di desktop
+            PlayerSettings.resizableWindow = true;
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "icon.png");
+            if (icon != null)
+                PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            var names = QualitySettings.names;
+            QualitySettings.SetQualityLevel(names.Length - 1, true);
+        }
+
+        // ------------------------------------------------------------------ asset helpers
+
+        static Sprite S(string rel)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Art + rel);
+            if (sprite == null)
+                throw new Exception("Sprite tidak ditemukan: " + rel);
+            return sprite;
+        }
+
+        static Sprite SubSprite(string rel, int index)
+        {
+            var all = AssetDatabase.LoadAllAssetsAtPath(Art + rel).OfType<Sprite>().ToList();
+            var name = Path.GetFileNameWithoutExtension(rel) + "_" + index;
+            var sprite = all.FirstOrDefault(s => s.name == name);
+            if (sprite == null)
+                throw new Exception("Sub-sprite tidak ditemukan: " + name);
+            return sprite;
+        }
+
+        static Sprite[] Frames(params string[] rels) => rels.Select(S).ToArray();
+
+        static SpriteAnim.Clip Clip(string name, float fps, bool loop, params Sprite[] frames) =>
+            new SpriteAnim.Clip { name = name, fps = fps, loop = loop, frames = frames };
+
+        static PhysicsMaterial2D Frictionless()
+        {
+            const string path = Root + "/Frictionless.physicsMaterial2D";
+            var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(path);
+            if (mat != null)
+                return mat;
+            mat = new PhysicsMaterial2D("Frictionless") { friction = 0f, bounciness = 0f };
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // ------------------------------------------------------------------ world helpers
+
+        static GameObject Go(string name, Transform parent = null)
+        {
+            var go = new GameObject(name);
+            if (parent)
+                go.transform.SetParent(parent, false);
+            return go;
+        }
+
+        /// <summary>Sprite (atau AnimatedSprite) dengan posisi lokal Godot, skala, dan offset.</summary>
+        static SpriteRenderer SpriteNode(Transform parent, string name, float x, float y, float sx, float sy, Sprite sprite, int order,
+            float offX = 0f, float offY = 0f)
+        {
+            var go = Go(name, parent);
+            go.transform.localPosition = Px.Local(x + offX * sx, y + offY * sy);
+            go.transform.localScale = new Vector3(sx, sy, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        static SpriteAnim Animate(SpriteRenderer sr, string start, bool playOnStart, bool topLeft, params SpriteAnim.Clip[] clips)
+        {
+            var anim = sr.gameObject.AddComponent<SpriteAnim>();
+            anim.clips = clips.ToList();
+            anim.startAnimation = start;
+            anim.playOnStart = playOnStart;
+            anim.topLeftAnchored = topLeft;
+            var first = clips.First(c => c.name == start);
+            sr.sprite = first.frames[0];
+            return anim;
+        }
+
+        static BoxCollider2D Box(GameObject go, float cx, float cy, float w, float h)
+        {
+            var box = go.AddComponent<BoxCollider2D>();
+            box.offset = Px.Local(cx, cy);
+            box.size = Px.Size(w, h);
+            return box;
+        }
+
+        static GodotTimer Timer(GameObject go, float wait, bool oneShot, bool autostart)
+        {
+            var t = go.AddComponent<GodotTimer>();
+            t.waitTime = wait;
+            t.oneShot = oneShot;
+            t.autostart = autostart;
+            return t;
+        }
+
+        static void SetPos(Transform t, float x, float y) => t.position = Px.World(x, y);
+
+        // ------------------------------------------------------------------ prefabs
+
+        static GameObject SavePrefab(GameObject go, string name)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static GameObject BuildCoinPrefab()
+        {
+            var root = Go("Coin");
+            var circle = root.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            circle.radius = Px.U(19.0263f);
+            root.AddComponent<ItemDrop>();
+            var sr = SpriteNode(root.transform, "Sprite2D", 0, 0, 0.083f, 0.05f, null, OrderCoin);
+            var anim = Animate(sr, "default", true, false,
+                Clip("default", 4f, true, Frames("Coin/c1.png", "Coin/c2.png", "Coin/c3.png", "Coin/c4.png", "Coin/c5.png", "Coin/c6.png",
+                    "Coin/c1.png", "Coin/c2.png", "Coin/c3.png")));
+            anim.speedScale = 1.1f;
+            return SavePrefab(root, "Coin");
+        }
+
+        static GameObject EnemyRoot(string name)
+        {
+            var root = Go(name);
+            var body = root.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            return root;
+        }
+
+        static GameObject BuildEnemy1Prefab(GameObject coin)
+        {
+            var root = EnemyRoot("Enemy1");
+            Box(root, 40f, -28f, 49f, 54f);
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 38.245f, -27.163f, 2.538f, 2.956f, null, OrderEnemy);
+            var anim = Animate(sr, "attack", false, false,
+                Clip("attack", 12f, false, Frames("En1/Soldier attack/a1.png", "En1/Soldier attack/a2.png", "En1/Soldier attack/a3.png",
+                    "En1/Soldier attack/a4.png", "En1/Soldier attack/a5.png", "En1/Soldier attack/a6.png")),
+                Clip("idle", 7f, true, Frames("En1/Soldier Idle/i1.png", "En1/Soldier Idle/i2.png", "En1/Soldier Idle/i3.png",
+                    "En1/Soldier Idle/i4.png", "En1/Soldier Idle/i5.png", "En1/Soldier Idle/i6.png")),
+                Clip("run", 5f, false, Frames("En1/Soldier walk/w1.png", "En1/Soldier walk/w2.png", "En1/Soldier walk/w3.png",
+                    "En1/Soldier walk/w4.png", "En1/Soldier walk/w5.png", "En1/Soldier walk/w6.png", "En1/Soldier walk/w7.png",
+                    "En1/Soldier walk/w8.png")));
+            var enemy = root.AddComponent<Enemy>();
+            enemy.animatedSprite = anim;
+            enemy.attackTimer = Timer(root, 0.7f, true, true);
+            enemy.itemDropPrefab = coin;
+            enemy.baseHp = 15;
+            enemy.baseDamage = 3;
+            enemy.patrolAnimation = "idle";
+            enemy.isElite = false;
+            enemy.attackArea = new AreaBox { centerPx = new Vector2(40f, -28f), sizePx = new Vector2(87f, 54.75f) };
+            return SavePrefab(root, "Enemy1");
+        }
+
+        static GameObject BuildEnemy2Prefab(GameObject coin)
+        {
+            var root = EnemyRoot("Enemy2");
+            Box(root, 17f, -24.25f, 40f, 47.5f);
+            // centered = false di Godot: sprite berjangkar kiri-atas (pivot TopLeft saat impor).
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", -2f, -43f, 0.119f, 0.083f, null, OrderEnemy);
+            var anim = Animate(sr, "attack", false, true,
+                Clip("attack", 10f, true, Frames("En2/Attack/a1.png", "En2/Attack/a2.png", "En2/Attack/a3.png", "En2/Attack/a4.png", "En2/Attack/a5.png")),
+                Clip("run", 4f, true, Frames("En2/Jalan/j1.png", "En2/Jalan/j2.png", "En2/Jalan/j3.png", "En2/Jalan/j4.png")));
+            var enemy = root.AddComponent<Enemy>();
+            enemy.animatedSprite = anim;
+            enemy.attackTimer = Timer(root, 0.7f, true, true);
+            enemy.itemDropPrefab = coin;
+            enemy.baseHp = 20;
+            enemy.baseDamage = 5;
+            enemy.patrolAnimation = "run";
+            enemy.isElite = true;
+            enemy.attackArea = new AreaBox { centerPx = new Vector2(17f, -23.875f), sizePx = new Vector2(86f, 48.25f) };
+            return SavePrefab(root, "Enemy2");
+        }
+
+        static GameObject BuildEnemy3Prefab(GameObject coin)
+        {
+            var root = EnemyRoot("Enemy3");
+            Box(root, 22f, -34f, 29f, 61f);
+            var atk = Enumerable.Range(0, 5).Select(i => SubSprite("MiniBoss1/AtkNoBG1.png", i)).ToArray();
+            var run = Enumerable.Range(0, 4).Select(i => SubSprite("MiniBoss1/JalanNoBG1.png", i)).ToArray();
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 27f, -33f, 0.205f, 0.198f, null, OrderEnemy);
+            var anim = Animate(sr, "run", false, false, Clip("attack", 6f, true, atk), Clip("run", 5f, true, run));
+            var boss = root.AddComponent<BossEnemy>();
+            boss.animatedSprite = anim;
+            // Timer bawaan Godot: 1 detik, berulang, tidak autostart.
+            boss.attackTimer = Timer(root, 1f, false, false);
+            boss.itemDropPrefab = coin;
+            return SavePrefab(root, "Enemy3");
+        }
+
+        // ------------------------------------------------------------------ scene helpers
+
+        static Scene NewScene(string name, out Transform worldRoot)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cam = Go("Main Camera");
+            cam.tag = "MainCamera";
+            cam.transform.position = new Vector3(0, 0, -10);
+            var camera = cam.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = Px.ScreenH / 2f / Px.PerUnit;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.3f, 0.3f, 0.3f); // warna latar bawaan Godot
+            cam.AddComponent<UniversalAdditionalCameraData>();
+            cam.AddComponent<AudioListener>();
+            cam.AddComponent<ScreenStretch>();
+            worldRoot = Go(name == SceneNames.Gameplay ? "Main" : name).transform;
+            return scene;
+        }
+
+        static Light2D GlobalLight(Transform parent)
+        {
+            var go = Go("Global Light 2D", parent);
+            var light = go.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            light.intensity = 1f;
+            light.color = Color.white;
+            return light;
+        }
+
+        static void BuildBackground(Transform parent)
+        {
+            var bg = Go("Backgroundroot", parent);
+            // TextureRect 1012x672 diskalakan (1.138, 0.964) = memenuhi layar 1152x648.
+            var tex = S("Background/tanpa flag.png");
+            var img = Go("Background", bg.transform).AddComponent<SpriteRenderer>();
+            img.sprite = tex;
+            img.sortingOrder = OrderBackground;
+            img.transform.position = Px.World(576f, 324f);
+            img.transform.localScale = new Vector3(Px.ScreenW / tex.rect.width, Px.ScreenH / tex.rect.height, 1f);
+
+            var flagFrames = Frames("Flag/f1.png", "Flag/f2.png", "Flag/f3.png", "Flag/f4.png");
+            var f1 = SpriteNode(bg.transform, "Flag1", 0, 0, 0.156f, 0.121f, null, OrderFlag);
+            SetPos(f1.transform, 790f, 170f);
+            Animate(f1, "default", true, true, Clip("default", 8f, true, flagFrames));
+            var f2 = SpriteNode(bg.transform, "Flag2", 0, 0, 0.152f, 0.116f, null, OrderFlag);
+            SetPos(f2.transform, 909f, 199f);
+            Animate(f2, "default", true, true, Clip("default", 6f, true, flagFrames));
+
+            var clouds = Go("Clouds", bg.transform);
+            var cloud = S("Background/awan 2.png");
+            (string name, float x, float y, float sx, float sy, float speed)[] defs =
+            {
+                ("Cloud1", 561f, 68f, 0.375f, 0.459f, 20f),
+                ("Cloud2", 642f, 78f, 0.337f, 0.301f, 50f),
+                ("Cloud3", 539f, 104f, 0.337f, 0.282f, 60f)
+            };
+            foreach (var d in defs)
+            {
+                var c = SpriteNode(clouds.transform, d.name, 0, 0, d.sx, d.sy, cloud, OrderCloud);
+                SetPos(c.transform, d.x, d.y);
+                c.gameObject.AddComponent<CloudMover>().speed = d.speed;
+            }
+        }
+
+        static RectTransform MakeCanvas(string name, int sortingOrder)
+        {
+            var go = Go(name);
+            var canvas = go.AddComponent<UnityEngine.Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortingOrder;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = 1f;
+            go.AddComponent<GraphicRaycaster>();
+            var root = Go("Root", go.transform).AddComponent<RectTransform>();
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
+            root.sizeDelta = new Vector2(Px.ScreenW, Px.ScreenH);
+            root.gameObject.AddComponent<UIStretchRoot>();
+            return root;
+        }
+
+        static void EventSystemObject()
+        {
+            var es = Go("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+        }
+
+        /// <summary>RectTransform dengan koordinat kiri-atas Godot (x, y, lebar, tinggi).</summary>
+        static RectTransform RectAt(Transform parent, string name, float x, float y, float w, float h)
+        {
+            var rt = Go(name, parent).AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+            return rt;
+        }
+
+        static Image ImageAt(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, Color? color = null)
+        {
+            var img = RectAt(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.color = color ?? Color.white;
+            if (sprite != null && sprite.border != Vector4.zero)
+                img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>Tombol "flat" Godot berikon: area klik seukuran tombol, ikon ukuran asli x skala di tengah.</summary>
+        static Button IconButton(Transform parent, string name, Sprite icon, float x, float y, float w, float h, float scaleX, float scaleY)
+        {
+            var rt = RectAt(parent, name, x, y, w, h);
+            var hit = rt.gameObject.AddComponent<Image>();
+            hit.color = new Color(1, 1, 1, 0);
+            var iconImg = Go("Icon", rt).AddComponent<Image>();
+            iconImg.sprite = icon;
+            iconImg.raycastTarget = false;
+            var irt = iconImg.rectTransform;
+            irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f);
+            irt.sizeDelta = new Vector2(icon.rect.width * scaleX, icon.rect.height * scaleY);
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = iconImg;
+            var colors = button.colors;
+            colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f);
+            colors.selectedColor = Color.white;
+            button.colors = colors;
+            return button;
+        }
+
+        static TextMeshProUGUI TextAt(Transform parent, string name, string text, float x, float y, float w, float h, float size,
+            Color color, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, bool outline = true)
+        {
+            var tmp = RectAt(parent, name, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+            tmp.font = TMP_Settings.defaultFontAsset;
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.raycastTarget = false;
+            if (outline)
+                tmp.gameObject.AddComponent<TextOutline>();
+            return tmp;
+        }
+
+        static Button BrownButton(Transform parent, string name, string label, float x, float y, float w, float h, float fontSize)
+        {
+            var img = ImageAt(parent, name, S("UI/button_brown.png"), x, y, w, h);
+            img.raycastTarget = true;
+            var button = img.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.targetGraphic = img;
+            button.spriteState = new SpriteState
+            {
+                highlightedSprite = S("UI/button_brown_hover.png"),
+                pressedSprite = S("UI/button_brown_pressed.png"),
+                selectedSprite = S("UI/button_brown.png")
+            };
+            var t = TextAt(img.transform, "Label", label, 0, 0, w, h, fontSize, Yellow, TextAlignmentOptions.Center);
+            t.GetComponent<TextOutline>().outlineWidth = 0.3f;
+            return button;
+        }
+
+        static Slider MusicSlider(Transform parent, float x, float y, float w, float h, out TextMeshProUGUI valueLabel)
+        {
+            const float labelW = 48f;
+            var rt = RectAt(parent, "MusicSlider", x, y, w - labelW - 6f, h);
+            var slider = rt.gameObject.AddComponent<Slider>();
+
+            var track = Go("Track", rt).AddComponent<Image>();
+            track.sprite = S("UI/slider_track.png");
+            track.type = Image.Type.Sliced;
+            var trt = track.rectTransform;
+            trt.anchorMin = new Vector2(0f, 0.5f);
+            trt.anchorMax = new Vector2(1f, 0.5f);
+            trt.sizeDelta = new Vector2(0f, 8f);
+
+            var fillArea = Go("Fill Area", rt).AddComponent<RectTransform>();
+            fillArea.anchorMin = new Vector2(0f, 0.5f);
+            fillArea.anchorMax = new Vector2(1f, 0.5f);
+            fillArea.sizeDelta = new Vector2(-10f, 8f);
+            var fill = Go("Fill", fillArea).AddComponent<Image>();
+            fill.sprite = S("UI/slider_fill.png");
+            fill.type = Image.Type.Sliced;
+            fill.rectTransform.sizeDelta = new Vector2(10f, 0f);
+
+            var handleArea = Go("Handle Slide Area", rt).AddComponent<RectTransform>();
+            handleArea.anchorMin = Vector2.zero;
+            handleArea.anchorMax = Vector2.one;
+            handleArea.sizeDelta = new Vector2(-20f, 0f);
+            var handle = Go("Handle", handleArea).AddComponent<Image>();
+            handle.sprite = S("UI/slider_handle.png");
+            handle.rectTransform.sizeDelta = new Vector2(20f, 0f);
+            handle.rectTransform.anchorMin = new Vector2(0f, 0f);
+            handle.rectTransform.anchorMax = new Vector2(0f, 1f);
+
+            slider.fillRect = fill.rectTransform;
+            slider.handleRect = handle.rectTransform;
+            slider.targetGraphic = handle;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0;
+            slider.maxValue = 100;
+            slider.wholeNumbers = true;
+            slider.value = 100;
+            var nav = slider.navigation;
+            nav.mode = Navigation.Mode.None;
+            slider.navigation = nav;
+
+            valueLabel = TextAt(parent, "MusicValue", "100%", x + w - labelW, y, labelW, h, 16, Yellow, TextAlignmentOptions.MidlineRight);
+            return slider;
+        }
+
+        static string SaveScene(Scene scene, string name)
+        {
+            var path = $"{SceneDir}/{name}.unity";
+            EditorSceneManager.SaveScene(scene, path);
+            return path;
+        }
+
+        // ------------------------------------------------------------------ scenes
+
+        static string BuildLobbyScene()
+        {
+            var scene = NewScene(SceneNames.Lobby, out var root);
+            GlobalLight(root);
+            BuildBackground(root);
+            var ui = MakeCanvas("UI", 0);
+            // Posisi asli dirancang untuk 3 tombol; START dan SETTINGS digeser (-15.1, +18.85) agar tepat di tengah.
+            const float dx = -15.1f, dy = 18.85f;
+            var start = IconButton(ui, "start", S("Lobby/start r2.png"), 490f + dx, 241f + dy, 508f * 0.4f, 186f * 0.3f, 0.4f, 0.3f);
+            var startAction = start.gameObject.AddComponent<MenuActions>();
+            startAction.kind = MenuActions.Kind.LoadScene;
+            startAction.sceneName = SceneNames.Gameplay;
+            var setting = IconButton(ui, "setting", S("Lobby/setting r1.png"), 489f + dx, 309f + dy, 508f * 0.4f, 201f * 0.3f, 0.4f, 0.3f);
+            var settingAction = setting.gameObject.AddComponent<MenuActions>();
+            settingAction.kind = MenuActions.Kind.LoadScene;
+            settingAction.sceneName = SceneNames.Settings;
+            EventSystemObject();
+            return SaveScene(scene, SceneNames.Lobby);
+        }
+
+        static string BuildSettingsScene()
+        {
+            var scene = NewScene(SceneNames.Settings, out var root);
+            GlobalLight(root);
+            BuildBackground(root);
+            var ui = MakeCanvas("UI", 0);
+            var settings = Go("Settings", ui).AddComponent<RectTransform>();
+            settings.anchorMin = Vector2.zero;
+            settings.anchorMax = Vector2.one;
+            settings.sizeDelta = Vector2.zero;
+
+            // Panel asli 437x298; baris BRIGHTNESS dipotong (tinggi 238.2), isi turun 29.9, tombol naik 29.9.
+            const float half = 29.9f;
+            ImageAt(settings, "Panel", S("settings/Setting UI1 tanpa brightness.png"), 359f, 158f + half, 437f, 238.2f);
+            var slider = MusicSlider(settings, 574f, 312.5f, 176.8f, 28f, out var value);
+            TextAt(settings, "OnProgress", "ON PROGRESS", 578f, 337f + half, 162.5f, 32.5f, 20.8f, Color.white, TextAlignmentOptions.Center);
+            var apply = IconButton(settings, "Apply", S("settings/Apply1.png"), 443f, 464f - half, 127f, 52.75f, 0.25f, 0.25f);
+            var back = IconButton(settings, "Back", S("settings/Back1.png"), 590f, 465f - half, 127f, 54f, 0.25f, 0.25f);
+            var howBtn = BrownButton(settings, "HowToPlay", "HOW TO PLAY", 443f, 500.85f, 274f, 46f, 24f);
+            var how = BuildHowToPlay(ui);
+
+            var panel = settings.gameObject.AddComponent<SettingsPanel>();
+            panel.mode = SettingsPanel.Mode.Lobby;
+            panel.musicSlider = slider;
+            panel.musicValueLabel = value;
+            panel.applyButton = apply;
+            panel.backButton = back;
+            panel.howToPlayButton = howBtn;
+            panel.howToPlay = how;
+            EventSystemObject();
+            return SaveScene(scene, SceneNames.Settings);
+        }
+
+        static HowToPlayPanel BuildHowToPlay(Transform ui)
+        {
+            var overlay = ImageAt(ui, "HowToPlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, 0.6f));
+            overlay.raycastTarget = true;
+            var panel = ImageAt(overlay.transform, "Panel", S("UI/panel_brown.png"), 26f, 12f, 1100f, 624f);
+            panel.raycastTarget = true;
+            TextAt(panel.transform, "Title", HowToPlayPanel.Title, 0f, 12f, 1100f, 40f, 30f, Color.white, TextAlignmentOptions.Top)
+                .GetComponent<TextOutline>().outlineWidth = 0.25f;
+            var left = TextAt(panel.transform, "Left", HowToPlayPanel.LeftColumn, 24f, 62f, 508f, 500f, 16f, Body);
+            var right = TextAt(panel.transform, "Right", HowToPlayPanel.RightColumn, 568f, 62f, 508f, 500f, 16f, Body);
+            foreach (var col in new[] { left, right })
+            {
+                col.textWrappingMode = TextWrappingModes.Normal;
+                col.lineSpacing = 8f;
+                col.paragraphSpacing = 2f;
+            }
+            var close = BrownButton(panel.transform, "Close", "CLOSE", 450f, 568f, 200f, 44f, 22f);
+            var how = overlay.gameObject.AddComponent<HowToPlayPanel>();
+            how.closeButton = close;
+            overlay.gameObject.SetActive(false);
+            return how;
+        }
+
+        static string BuildGameOverScene()
+        {
+            var scene = NewScene(SceneNames.GameOver, out var root);
+            GlobalLight(root);
+            BuildBackground(root);
+            var ui = MakeCanvas("UI", 0);
+            var restart = IconButton(ui, "restart", S("game over/ui game over r1.png"), 450f, 236f, 508f * 0.4f, 231f * 0.3f, 0.4f, 0.3f);
+            var a = restart.gameObject.AddComponent<MenuActions>();
+            a.kind = MenuActions.Kind.LoadScene;
+            a.sceneName = SceneNames.Gameplay;
+            var menu = IconButton(ui, "backtomenu", S("game over/ui game over 2 r1.png"), 450f, 324f, 508f * 0.4f, 231f * 0.3f, 0.4f, 0.3f);
+            var b = menu.gameObject.AddComponent<MenuActions>();
+            b.kind = MenuActions.Kind.LoadScene;
+            b.sceneName = SceneNames.Lobby;
+            EventSystemObject();
+            return SaveScene(scene, SceneNames.GameOver);
+        }
+
+        [Serializable]
+        class GroundInfo
+        {
+            public float[] image_top_left;
+            public float[] image_size;
+            public List<float[]> colliders;
+        }
+
+        static string BuildGameplayScene(GameObject enemy1, GameObject enemy2, GameObject enemy3)
+        {
+            var scene = NewScene(SceneNames.Gameplay, out var main);
+            var light = GlobalLight(main);
+            BuildBackground(main);
+
+            // Kandang ayam + ayam berkedip
+            var coop = SpriteNode(main, "KandangAyam1", 0, 0, 0.144f, 0.15f, S("KandangAyam/kandang_ayam_doang[1].png"), OrderCoop);
+            SetPos(coop.transform, 60.469f, 524.844f);
+            var chicken = SpriteNode(coop.transform, "Ayam1", 135.442f, -112.534f, 0.947f, 0.88f, null, OrderCoop + 1);
+            Animate(chicken, "default", true, false, Clip("default", 6f, true, Frames(
+                Enumerable.Range(1, 8).Select(i => $"KandangAyam/ayamkedip{i}.png").ToArray())));
+
+            // Tanah (TileMapLayer yang sudah di-bake) + collider
+            var groundJson = File.ReadAllText(Path.Combine(Application.dataPath, "FarmGuard/Editor/tanah_gameplay.json"));
+            var ground = ParseGround(groundJson);
+            var groundGo = Go("TileMapLayer", main);
+            var groundSprite = SpriteNode(groundGo.transform, "Tiles", 0, 0, 1f, 1f, S("Background/tanah_gameplay.png"), OrderGround);
+            SetPos(groundSprite.transform, ground.image_top_left[0], ground.image_top_left[1]);
+            var colliders = Go("Colliders", groundGo.transform);
+            foreach (var c in ground.colliders)
+            {
+                var box = colliders.AddComponent<BoxCollider2D>();
+                var center = Px.World(c[0] + c[2] / 2f, c[1] + c[3] / 2f);
+                box.offset = center;
+                box.size = Px.Size(c[2], c[3]);
+            }
+
+            // Pemain
+            var player = Go("Player1", main);
+            SetPos(player.transform, 120f, 559f);
+            var body = player.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.gravityScale = 0f;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            var pbox = Box(player, 2.5f, -4f, 29f, 54f);
+            pbox.sharedMaterial = Frictionless();
+            var psprite = SpriteNode(player.transform, "AnimatedSprite2D", 3.33f, -11f, 0.085f, 0.114f, null, OrderPlayer, 2f, 1f);
+            var panim = Animate(psprite, "idle", false, false,
+                Clip("attack", 8f, false, Frames("Ply1.1/attack2/a1.2.png", "Ply1.1/attack2/a2.2.png", "Ply1.1/attack2/a3.2.png", "Ply1.1/attack2/a1.2.png")),
+                Clip("idle", 6f, true, Frames("Ply1.1/idle2/i1.png", "Ply1.1/idle2/i2.png", "Ply1.1/idle2/i3.png", "Ply1.1/idle2/i4.png")),
+                Clip("jump", 6f, false, Frames("Ply1.1/jump2/j1.1.png", "Ply1.1/jump2/j2.2.png", "Ply1.1/jump2/j3.1.png", "Ply1.1/jump2/j4.1.png")),
+                Clip("run", 10f, false, Frames("Ply1.1/run2/r1.png", "Ply1.1/run2/r2.png", "Ply1.1/run2/r3.png", "Ply1.1/run2/r4.png")));
+            var hearts = Go("HpBar", player.transform).AddComponent<HeartBar>();
+            hearts.heartFull = S("Health bar/Hp full.png");
+            hearts.heartEmpty = S("Health bar/Hp empty.png");
+            hearts.hearts = Enumerable.Range(0, 3)
+                .Select(i => SpriteNode(hearts.transform, "Heart" + i, -11f + 0.1f * (i * 75f + 35.5f), -32.5f, 0.1f, 0.1f, hearts.heartFull, OrderHearts))
+                .ToArray();
+            var p = player.AddComponent<Player>();
+            p.sprite = panim;
+            p.hpBar = hearts;
+            p.attackTimer = Timer(player, 0.3f, true, true);
+
+            // Spawner
+            var spawnerGo = Go("EnemySpawner", main);
+            SetPos(spawnerGo.transform, 942f, 580f);
+            var markers = new[] { (26f, 0f), (60f, 0f), (114f, 1f) }.Select((m, i) =>
+            {
+                var mk = Go(i == 0 ? "Marker2D" : $"Marker2D{i + 1}", spawnerGo.transform);
+                mk.transform.localPosition = Px.Local(m.Item1, m.Item2);
+                return mk.transform;
+            }).ToArray();
+            var spawner = spawnerGo.AddComponent<EnemySpawner>();
+            spawner.enemy1Prefab = enemy1;
+            spawner.enemy2Prefab = enemy2;
+            spawner.enemy3Prefab = enemy3;
+            spawner.spawnPositions = markers;
+            spawner.enemyParent = main;
+
+            // HUD
+            var hud = MakeCanvas("UIHud", 10);
+            ImageAt(hud, "KillCountLabel", S("UiCount/ui counting kill[1].png"), 9f, 14f, 105f, 36f);
+            var kill = TextAt(hud, "KillScore", "0", 56f, 21f, 51f, 23f, 16f, Color.white);
+            ImageAt(hud, "CoinIcon", S("Coin/c1.png"), 10f, 60f, 25f, 25f);
+            var score = TextAt(hud, "ScoreLabel", "0", 42f, 54f, 114f, 33f, 16f, Color.white, TextAlignmentOptions.MidlineLeft);
+            ImageAt(hud, "DayLogo", S("MiniBoss1/sunnobg.png"), -5f, 78f, 54f, 51f);
+            var day = TextAt(hud, "DayCounts", "1", 43f, 92f, 40f, 23f, 16f, Color.white);
+
+            // Popup setting dalam game
+            var popup = ImageAt(hud, "SettingPopUp", null, 395f, 94f, 370f, 299f, PanelDark);
+            popup.raycastTarget = true;
+            const float ph = 25.4f;
+            ImageAt(popup.transform, "TextureRect", S("settings/Setting UI1 tanpa brightness.png"), 1f, 1f + ph, 366f, 202.2f);
+            var pslider = MusicSlider(popup.transform, 186f, 126.66f, 153.9f, 28f, out var pvalue);
+            TextAt(popup.transform, "Text1", "ON PROGGRES :)", 195f, 154f + ph, 148f, 25f, 16f, Color.white);
+            var papply = IconButton(popup.transform, "Apply", S("settings/Apply1.png"), 10f, 257f - ph, 101.6f, 42.2f, 0.2f, 0.2f);
+            var pback = IconButton(popup.transform, "Back", S("settings/Back1.png"), 133f, 257f - ph, 101.6f, 41.5f, 0.2f, 0.192f);
+            var pcont = IconButton(popup.transform, "Continue", S("settings/Continue3.png"), 247f, 257f - ph, 101.6f, 40.3f, 0.2f, 0.21f);
+            var popupPanel = popup.gameObject.AddComponent<SettingsPanel>();
+            popupPanel.mode = SettingsPanel.Mode.InGame;
+            popupPanel.musicSlider = pslider;
+            popupPanel.musicValueLabel = pvalue;
+            popupPanel.applyButton = papply;
+            popupPanel.backButton = pback;
+            popupPanel.continueButton = pcont;
+            popup.gameObject.SetActive(false);
+
+            var gear = IconButton(hud, "SettingPopUpButton", S("settings/ui setting gerigi roda (1).png"), 1116f, 9f, 25.4f, 25.4f, 0.05f, 0.05f);
+            var gearAction = gear.gameObject.AddComponent<MenuActions>();
+            gearAction.kind = MenuActions.Kind.ShowPanel;
+            gearAction.panel = popup.gameObject;
+
+            // Upgrade
+            var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, PanelDark);
+            upPanel.raycastTarget = true;
+            ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/setting upgrade karakter done1.png"), 1f, -2f, 150f, 240f);
+            var atkL = TextAt(upPanel.transform, "AtkPoint", "0", 36f, 68f, 36f, 23f, 16f, Color.white);
+            var hpL = TextAt(upPanel.transform, "HeathPoint", "0", 36f, 130f, 37f, 23f, 16f, Color.white);
+            var arL = TextAt(upPanel.transform, "ArmorPoint", "0", 36f, 188f, 45f, 23f, 16f, Color.white);
+            var upIcon = S("UI Upgrade/tombol upgrade1.png");
+            var upgrade = upPanel.gameObject.AddComponent<UpgradePanel>();
+            upgrade.atkLabel = atkL;
+            upgrade.hpLabel = hpL;
+            upgrade.armorLabel = arL;
+            upgrade.atkButton = IconButton(upPanel.transform, "Atk", upIcon, 88f, 80f, 51.6f, 21.4f, 0.2f, 0.2f);
+            upgrade.healthButton = IconButton(upPanel.transform, "Health", upIcon, 88f, 139f, 51.6f, 21.4f, 0.2f, 0.2f);
+            upgrade.armorButton = IconButton(upPanel.transform, "Armor", upIcon, 88f, 201f, 51.6f, 21.4f, 0.2f, 0.2f);
+            upgrade.backButton = IconButton(upPanel.transform, "Back", S("settings/Back1.png"), 23f, 246f, 101.6f, 43.2f, 0.2f, 0.2f);
+            upPanel.gameObject.SetActive(false);
+
+            var upBtn = IconButton(hud, "UpgradeButton", S("UI Upgrade/ui setting buat upgrade2.png"), 1115f, 41f, 25.4f, 36.55f, 0.05f, 0.05f);
+            var upAction = upBtn.gameObject.AddComponent<MenuActions>();
+            upAction.kind = MenuActions.Kind.ShowPanel;
+            upAction.panel = upPanel.gameObject;
+
+            // Main
+            var gm = main.gameObject.AddComponent<GameManager>();
+            gm.player = p;
+            gm.globalLight = light;
+            gm.dayLabel = day;
+            gm.killCountLabel = kill;
+            gm.scoreLabel = score;
+
+            EventSystemObject();
+            return SaveScene(scene, SceneNames.Gameplay);
+        }
+
+        static GroundInfo ParseGround(string json)
+        {
+            // JsonUtility tidak bisa membaca array bersarang; urai manual bagian "colliders".
+            var info = JsonUtility.FromJson<GroundInfo>(json);
+            info.colliders = new List<float[]>();
+            var start = json.IndexOf("\"colliders\"", StringComparison.Ordinal);
+            var open = json.IndexOf('[', start);
+            var depth = 0;
+            var current = "";
+            for (var i = open; i < json.Length; i++)
+            {
+                var ch = json[i];
+                if (ch == '[')
+                {
+                    depth++;
+                    current = "";
+                    continue;
+                }
+                if (ch == ']')
+                {
+                    if (depth == 2)
+                        info.colliders.Add(current.Split(',').Select(s => float.Parse(s.Trim(), System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+                    depth--;
+                    if (depth == 0)
+                        break;
+                    continue;
+                }
+                if (depth == 2)
+                    current += ch;
+            }
+            return info;
+        }
+    }
+}

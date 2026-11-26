@@ -1,0 +1,85 @@
+using UnityEngine;
+
+namespace FarmGuard
+{
+    /// <summary>
+    /// Dasar semua musuh (grup "enemy" di game asli). Bergerak secara kinematic dan berhenti
+    /// saat menabrak sesuatu, seperti CharacterBody2D.move_and_slide() tanpa gravitasi.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    public abstract class EnemyBase : MonoBehaviour
+    {
+        public SpriteAnim animatedSprite;
+        public GodotTimer attackTimer;
+        public GameObject itemDropPrefab;
+
+        protected Rigidbody2D Body;
+        protected Player Player;
+        protected bool HasHitPlayer;
+
+        static readonly RaycastHit2D[] Hits = new RaycastHit2D[8];
+        const float Skin = 0.005f;
+
+        protected virtual void Awake()
+        {
+            Body = GetComponent<Rigidbody2D>();
+            Body.bodyType = RigidbodyType2D.Kinematic;
+        }
+
+        protected Player FindPlayer() => GameManager.Instance != null ? GameManager.Instance.player : FindAnyObjectByType<Player>();
+
+        /// <summary>Jarak antar titik asal dalam piksel Godot.</summary>
+        protected float DistanceToPlayerPx() =>
+            Vector2.Distance(transform.position, Player.transform.position) * Px.PerUnit;
+
+        protected float DirectionToPlayer() => Mathf.Sign(Player.transform.position.x - transform.position.x) *
+                                               (Mathf.Approximately(Player.transform.position.x, transform.position.x) ? 0f : 1f);
+
+        /// <summary>Gerak horizontal (piksel/detik), berhenti di depan penghalang.</summary>
+        protected void MoveHorizontal(float velocityPx)
+        {
+            var delta = Px.U(velocityPx) * Time.fixedDeltaTime;
+            if (Mathf.Approximately(delta, 0f))
+                return;
+            var dir = new Vector2(Mathf.Sign(delta), 0f);
+            var allowed = Mathf.Abs(delta);
+            var filter = new ContactFilter2D { useTriggers = false };
+            var count = Body.Cast(dir, filter, Hits, allowed + Skin);
+            for (var i = 0; i < count; i++)
+            {
+                var hit = Hits[i];
+                if (hit.distance <= 0.0001f)
+                {
+                    // Sudah tumpang tindih saat muncul (misalnya sesama musuh di titik spawn yang sama): abaikan.
+                    if (hit.collider.GetComponentInParent<EnemyBase>() != null)
+                        continue;
+                    allowed = 0f;
+                    break;
+                }
+                allowed = Mathf.Min(allowed, hit.distance - Skin);
+            }
+            if (allowed > 0f)
+                Body.MovePosition(Body.position + dir * allowed);
+        }
+
+        protected void OnAttackAreaBodyEntered(Rigidbody2D body, int damage)
+        {
+            var player = body.GetComponent<Player>();
+            if (player != null && !HasHitPlayer)
+            {
+                player.TakeDamage(damage);
+                HasHitPlayer = true;
+            }
+        }
+
+        protected void DropItem(Vector3 offsetPx)
+        {
+            if (itemDropPrefab == null)
+                return;
+            var item = Instantiate(itemDropPrefab, transform.position + Px.Local(offsetPx.x, offsetPx.y), Quaternion.identity, transform.parent);
+            item.name = itemDropPrefab.name;
+        }
+
+        public abstract void TakeDamage(int amount);
+    }
+}
