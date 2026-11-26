@@ -4,25 +4,26 @@ using UnityEngine.UI;
 namespace FarmGuard
 {
     /// <summary>
-    /// Tombol PAUSE di kanan atas gameplay dan layar jeda dengan tombol CONTINUE.
+    /// Tombol PAUSE di kanan atas gameplay dan menu pause berisi CONTINUE dan SETTINGS.
     /// Saat dijeda, waktu game berhenti (musuh, siklus hari, animasi); musik tetap berputar.
-    /// Pintasan: P / Select gamepad untuk pause dan continue; Esc juga melanjutkan saat dijeda.
+    /// SETTINGS membuka popup setting di atas menu pause (game tetap dijeda);
+    /// APPLY/CONTINUE di popup kembali ke menu pause, BACK kembali ke lobby.
+    /// Pintasan: P atau Esc (Start/Select gamepad) membuka/menutup menu pause;
+    /// Esc lebih dulu menutup popup setting atau panel upgrade yang sedang terbuka.
     /// </summary>
     public class PauseMenu : MonoBehaviour
     {
         public Button pauseButton;
         public Button continueButton;
-        [Tooltip("Layar jeda (gelap + PAUSED + CONTINUE), tidak aktif saat bermain.")]
+        public Button settingsButton;
+        [Tooltip("Menu pause (gelap + PAUSED + CONTINUE + SETTINGS), tidak aktif saat bermain.")]
         public GameObject overlay;
-        [Tooltip("Panel lain yang ditutup saat dijeda (popup setting, upgrade).")]
+        [Tooltip("Popup setting yang dibuka dari menu pause.")]
+        public GameObject settingsPopup;
+        [Tooltip("Panel lain yang ditutup saat dijeda (upgrade).")]
         public GameObject[] panelsToClose;
 
         public static bool IsPaused { get; private set; }
-
-        static int _lastChangeFrame = -1;
-
-        /// <summary>Jeda baru saja dibuka/ditutup di frame ini (supaya Esc yang sama tidak dipakai dua kali).</summary>
-        public static bool ChangedThisFrame => _lastChangeFrame == Time.frameCount;
 
         void Awake()
         {
@@ -31,8 +32,12 @@ namespace FarmGuard
                 pauseButton.onClick.AddListener(Pause);
             if (continueButton)
                 continueButton.onClick.AddListener(Continue);
+            if (settingsButton)
+                settingsButton.onClick.AddListener(OpenSettings);
             if (overlay)
                 overlay.SetActive(false);
+            if (settingsPopup)
+                settingsPopup.SetActive(false);
         }
 
         void OnDestroy()
@@ -45,13 +50,45 @@ namespace FarmGuard
 
         void Update()
         {
-            if (GameInput.PausePressed || (IsPaused && GameInput.MenuPressed))
+            // Selama popup setting terbuka, sembunyikan isi menu pause (layar tetap gelap) supaya tidak menyembul.
+            if (overlay && settingsPopup)
             {
-                if (IsPaused)
-                    Continue();
-                else
-                    Pause();
+                var showMenu = !settingsPopup.activeSelf;
+                foreach (Transform child in overlay.transform)
+                    if (child.gameObject.activeSelf != showMenu)
+                        child.gameObject.SetActive(showMenu);
             }
+
+            if (GameInput.PausePressed)
+            {
+                Toggle();
+                return;
+            }
+            if (!GameInput.MenuPressed)
+                return;
+            // Esc: tutup popup/panel yang terbuka dulu, baru buka/tutup menu pause.
+            if (settingsPopup && settingsPopup.activeSelf)
+            {
+                settingsPopup.SetActive(false);
+                return;
+            }
+            foreach (var panel in panelsToClose)
+            {
+                if (panel && panel.activeSelf)
+                {
+                    panel.SetActive(false);
+                    return;
+                }
+            }
+            Toggle();
+        }
+
+        void Toggle()
+        {
+            if (IsPaused)
+                Continue();
+            else
+                Pause();
         }
 
         public void Pause()
@@ -62,7 +99,6 @@ namespace FarmGuard
                 if (panel)
                     panel.SetActive(false);
             IsPaused = true;
-            _lastChangeFrame = Time.frameCount;
             Time.timeScale = 0f;
             if (overlay)
                 overlay.SetActive(true);
@@ -72,11 +108,18 @@ namespace FarmGuard
         {
             if (!IsPaused)
                 return;
+            if (settingsPopup)
+                settingsPopup.SetActive(false);
             IsPaused = false;
-            _lastChangeFrame = Time.frameCount;
             Time.timeScale = 1f;
             if (overlay)
                 overlay.SetActive(false);
+        }
+
+        void OpenSettings()
+        {
+            if (settingsPopup)
+                settingsPopup.SetActive(true);
         }
     }
 }

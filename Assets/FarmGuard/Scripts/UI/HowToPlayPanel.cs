@@ -38,8 +38,7 @@ namespace FarmGuard
             "<b>A / D</b> or <b>Left / Right Arrow</b><pos=52%>Move left / right\n" +
             "<b>W</b>, <b>Up Arrow</b> or <b>Space</b><pos=52%>Jump\n" +
             "<b>J</b>, <b>X</b> or <b>Left Click</b><pos=52%>Attack — hold to keep attacking\n" +
-            "<b>P</b> or <b>Pause button</b><pos=52%>Pause / continue\n" +
-            "<b>Esc</b><pos=52%>Open / close the menu\n" +
+            "<b>P</b>, <b>Esc</b> or <b>Pause button</b><pos=52%>Pause menu (continue, settings)\n" +
             "<b>F11</b><pos=52%>Toggle fullscreen\n" +
             "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack";
 
@@ -53,6 +52,6 @@ namespace FarmGuard
             "•  Open the upgrade menu with the icon at the top right. Each upgrade costs 1 coin and adds +1 to <b>Power</b> (attack), <b>Health</b> (max HP) or <b>Defense</b>.\n" +
             "•  Each point of Defense reduces the damage you take by 5% (up to 50%).\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +
-            "Top left: enemies defeated, coins and the current day. Top right: game settings (gear) and upgrades.";
+            "Top left: enemies defeated, coins and the current day. Top right: pause menu (with settings) and upgrades.";
     }
 }

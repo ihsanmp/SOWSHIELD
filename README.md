@@ -15,8 +15,7 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 | Jalan | A/D atau panah kiri/kanan | Stik kiri / D-pad |
 | Lompat | W, panah atas, Space, Enter | Tombol A (bawah) |
 | Serang | J, K, X — tahan untuk menyerang terus | Klik kiri (bukan di atas tombol UI) / tombol X (kiri) / RT |
-| Menu | Esc: buka/tutup popup setting, tutup panel upgrade / HOW TO PLAY | Start |
-| Pause / Continue | P, ikon pause di kanan atas, tombol CONTINUE; Esc juga melanjutkan saat dijeda | Select |
+| Menu pause | P / Esc atau ikon pause di kanan atas: menu pause (CONTINUE, SETTINGS). Esc lebih dulu menutup popup setting / panel upgrade / HOW TO PLAY yang terbuka | Start / Select |
 | Layar penuh | F11 | |
 
 Petunjuk kontrol singkat muncul di bawah layar selama 8 detik pertama gameplay.

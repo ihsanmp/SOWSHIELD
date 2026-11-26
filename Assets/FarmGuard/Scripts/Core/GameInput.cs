@@ -10,8 +10,7 @@ namespace FarmGuard
     ///   Lompat : W, panah atas, Space, Enter, tombol bawah gamepad (A)
     ///   Serang : J, K, X, klik kiri mouse (bukan di atas tombol UI), tombol kiri gamepad (X) / RT.
     ///            Tahan tombol serang untuk menyerang terus-menerus.
-    ///   Menu   : Esc / Start untuk membuka/menutup popup setting di gameplay.
-    ///   Jeda   : P / Select untuk pause dan continue (Esc juga melanjutkan saat dijeda).
+    ///   Jeda   : P / Esc (Select / Start gamepad) membuka/menutup menu pause; Settings ada di dalamnya.
     /// Semua tombol keyboard bekerja di semua keyboard yang terpasang.
     /// </summary>
     public static class GameInput

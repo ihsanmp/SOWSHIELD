@@ -851,11 +851,7 @@ namespace FarmGuard.EditorTools
             popupPanel.backButton = pback;
             popupPanel.continueButton = pcont;
             popup.gameObject.SetActive(false);
-
-            var gear = IconButton(hud, "SettingPopUpButton", S("settings/ui setting gerigi roda (1).png"), 1116f, 9f, 25.4f, 25.4f, 0.05f, 0.05f);
-            var gearAction = gear.gameObject.AddComponent<MenuActions>();
-            gearAction.kind = MenuActions.Kind.ShowPanel;
-            gearAction.panel = popup.gameObject;
+            // Ikon gerigi tidak dipakai lagi: Settings dibuka dari menu pause.
 
             // Upgrade
             var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, PanelDark);
@@ -880,27 +876,29 @@ namespace FarmGuard.EditorTools
             upAction.kind = MenuActions.Kind.ShowPanel;
             upAction.panel = upPanel.gameObject;
 
-            // Kontrol: Esc membuka/menutup menu, dan petunjuk kontrol yang memudar di awal permainan.
-            var hotkey = hud.gameObject.AddComponent<MenuHotkey>();
-            hotkey.settingsPopup = popup.gameObject;
-            hotkey.otherPanels = new[] { upPanel.gameObject };
+            // Petunjuk kontrol yang memudar di awal permainan.
             var hint = ImageAt(hud, "ControlsHint", null, 126f, 600f, 900f, 34f, new Color(0f, 0f, 0f, 0.5f));
             hint.gameObject.AddComponent<CanvasGroup>();
             hint.gameObject.AddComponent<ControlsHint>();
             TextAt(hint.transform, "Label", ControlsHint.Text, 0f, 0f, 900f, 34f, 16f, Color.white, TextAlignmentOptions.Center);
 
-            // Pause: ikon di bawah tombol upgrade, layar jeda (paling atas) dengan tombol CONTINUE.
-            var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 83f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
+            // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE dan SETTINGS.
+            var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 9f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
             var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, 0.55f));
             overlay.raycastTarget = true;
-            TextAt(overlay.transform, "Title", "PAUSED", 0f, 220f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
+            TextAt(overlay.transform, "Title", "PAUSED", 0f, 190f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
                 .GetComponent<TextOutline>().outlineWidth = 0.3f;
-            var cont = IconButton(overlay.transform, "Continue", S("settings/Continue3.png"), 476f, 310f, 200f, 73.6f, 0.4f, 0.4f);
+            var cont = IconButton(overlay.transform, "Continue", S("settings/Continue3.png"), 476f, 275f, 200f, 73.6f, 0.4f, 0.4f);
+            var settingsBtn = IconButton(overlay.transform, "Settings", S("Lobby/setting r1.png"), 476f, 360f, 200f, 77.2f, 0.4f, 0.4f);
+            // Popup setting tampil di atas menu pause.
+            popup.transform.SetAsLastSibling();
             var pause = hud.gameObject.AddComponent<PauseMenu>();
             pause.pauseButton = pauseBtn;
             pause.continueButton = cont;
+            pause.settingsButton = settingsBtn;
             pause.overlay = overlay.gameObject;
-            pause.panelsToClose = new[] { popup.gameObject, upPanel.gameObject };
+            pause.settingsPopup = popup.gameObject;
+            pause.panelsToClose = new[] { upPanel.gameObject };
 
             // Main
             var gm = main.gameObject.AddComponent<GameManager>();
