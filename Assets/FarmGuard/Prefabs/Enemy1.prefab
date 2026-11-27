@@ -270,6 +270,7 @@ MonoBehaviour:
   speed: 80
   chaseRange: 1000
   attackRange: 40
+  bodyAttackRange: 45
   dropChance: 30
   baseHp: 15
   baseDamage: 3

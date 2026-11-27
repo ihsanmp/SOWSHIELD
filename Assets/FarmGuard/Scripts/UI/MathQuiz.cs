@@ -195,7 +195,7 @@ namespace FarmGuard
             var (text, answer) = MakeQuestion(level);
             _answer = answer;
             questionLabel.text = $"{text} = ?";
-            levelLabel.text = $"Level {level}";
+            levelLabel.text = $"Difficulty {level}";
             var opts = OptionsFor(answer);
             for (var i = 0; i < choices.Length; i++)
             {
