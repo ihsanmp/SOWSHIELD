@@ -1,0 +1,228 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace SowShield
+{
+    /// <summary>
+    /// Port dari GamePlayScene.gd (node "Main"): koin, jumlah kill, label HUD, dan alur permainan.
+    /// Perubahan (sama dengan versi web):
+    /// - Permainan berbasis LEVEL (10 level, DayCount = level). Level naik setelah semua musuh level itu
+    ///   dikalahkan (EnemySpawner). Siklus siang/malam berbasis waktu dihapus: selalu siang.
+    /// - Saat ganti hari: kuis pemulihan HP (MathQuiz, dilewati kalau HP penuh), layar langsung gelap,
+    ///   teks besar "DAY n" muncul, lalu level berikutnya dimulai. Setelah level 10: layar VICTORY.
+    /// - Nilai koin dan biaya upgrade naik seiring level (CoinReward, UpgradeCost).
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        /// <summary>True setelah layar VICTORY muncul (menu pause tidak boleh melanjutkan game).</summary>
+        public static bool GameEnded { get; private set; }
+
+        public const int MaxLevel = 10;
+        const float FadeIn = 0.3f;    // layar menggelap
+        const float TextHold = 1.7f;  // teks "DAY n" terlihat penuh
+        const float FadeOut = 0.35f;  // layar terang kembali
+
+        [Header("Referensi")]
+        public Player player;
+        [Tooltip("Pengganti CanvasModulate: Light2D global yang mewarnai dunia.")]
+        public Light2D globalLight;
+        public TMP_Text killCountLabel;
+        public TMP_Text scoreLabel;
+        public MathQuiz quiz;
+        public EnemySpawner spawner;
+        public LevelBar levelBar;
+        [Tooltip("Panel upgrade, ditutup saat kuis muncul.")]
+        public GameObject upgradePanel;
+
+        [Header("Pergantian hari")]
+        [Tooltip("Lapisan hitam layar penuh (dengan CanvasGroup) berisi teks DAY n.")]
+        public CanvasGroup dayFade;
+        public TMP_Text dayTitle;
+        public TMP_Text daySubtitle;
+
+        [Header("Layar VICTORY")]
+        public GameObject victoryPanel;
+        public TMP_Text victoryStats;
+        public Button victoryRestart;
+        public Button victoryMenu;
+
+        static readonly Color ColorDay = new Color(1f, 1f, 1f);
+        static readonly Color SubtitleColor = new Color32(0xff, 0xf1, 0xd0, 0xff);
+        static readonly Color BossColor = new Color32(0xff, 0x7a, 0x6b, 0xff);
+
+        public int DayCount { get; private set; } = 1;
+        public bool IsDaytime => true;
+        public int Coin { get; set; }
+        public int KillCount { get; private set; }
+        public int EliteKillCount { get; private set; }
+
+        void Awake()
+        {
+            Instance = this;
+            GameEnded = false;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+            GameEnded = false;
+        }
+
+        void Start()
+        {
+            if (globalLight == null)
+                Debug.LogError("⚠️ Light2D global tidak ditemukan di Main!");
+            else
+                globalLight.color = ColorDay;
+            UpdateScoreLabel();
+            UpdateKillLabel();
+            if (victoryPanel)
+                victoryPanel.SetActive(false);
+            if (victoryRestart)
+                victoryRestart.onClick.AddListener(() => LoadScene(SceneNames.Gameplay));
+            if (victoryMenu)
+                victoryMenu.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
+            StartCoroutine(ShowDay(DayCount));
+        }
+
+        void Update()
+        {
+            if (levelBar == null || spawner == null)
+                return;
+            if (GameEnded)
+                levelBar.SetProgress(MaxLevel, 1f, 0, true);
+            else if (spawner.LevelDone)
+                levelBar.SetProgress(DayCount, 0f, spawner.TotalForLevel(DayCount));
+            else
+                levelBar.SetProgress(DayCount, spawner.LevelFraction(), spawner.EnemiesLeft());
+        }
+
+        /// <summary>Nilai satu koin (dalam koin): level 1-3 x1, level 4-6 x2, dst.</summary>
+        public int CoinReward() => 1 + (DayCount - 1) / 3;
+
+        /// <summary>Biaya satu upgrade (dalam koin): level 1-2: 1, level 3-4: 2, dst.</summary>
+        public int UpgradeCost() => 1 + (DayCount - 1) / 2;
+
+        void AskHeal()
+        {
+            if (player == null || player.CurrentHp >= player.maxHp)
+                return;
+            if (quiz == null)
+            {
+                player.HealFull();
+                return;
+            }
+            if (upgradePanel)
+                upgradePanel.SetActive(false);
+            quiz.Ask("LEVEL CLEARED!", "Answer correctly to restore your HP to full.", false, player.HealFull);
+        }
+
+        /// <summary>Dipanggil EnemySpawner saat semua musuh level ini sudah dikalahkan.</summary>
+        public void LevelCleared()
+        {
+            if (DayCount >= MaxLevel)
+            {
+                ShowVictory();
+                return;
+            }
+            AskHeal();
+            DayCount += 1;
+            StartCoroutine(ShowDay(DayCount));
+        }
+
+        /// <summary>Layar langsung gelap, teks "DAY n" muncul, lalu terang kembali dan level dimulai.
+        /// Memakai waktu game, jadi ikut berhenti selama kuis atau menu pause.</summary>
+        IEnumerator ShowDay(int level)
+        {
+            var boss = spawner != null && spawner.HasBoss(level);
+            if (dayTitle)
+                dayTitle.text = $"DAY {level}";
+            if (daySubtitle)
+            {
+                daySubtitle.text = $"LEVEL {level} / {MaxLevel}" + (boss ? "   ·   BOSS LEVEL!" : "");
+                daySubtitle.color = boss ? BossColor : SubtitleColor;
+            }
+            if (dayFade)
+            {
+                dayFade.gameObject.SetActive(true);
+                yield return Fade(0f, 1f, FadeIn);
+                yield return Wait(TextHold);
+                yield return Fade(1f, 0f, FadeOut);
+                dayFade.gameObject.SetActive(false);
+            }
+            if (spawner)
+                spawner.StartLevel();
+        }
+
+        IEnumerator Fade(float from, float to, float seconds)
+        {
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                dayFade.alpha = Mathf.Lerp(from, to, t / seconds);
+                yield return null;
+            }
+            dayFade.alpha = to;
+        }
+
+        static IEnumerator Wait(float seconds)
+        {
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+                yield return null;
+        }
+
+        void ShowVictory()
+        {
+            GameEnded = true;
+            if (upgradePanel)
+                upgradePanel.SetActive(false);
+            if (victoryStats)
+                victoryStats.text = $"You protected the farm for {MaxLevel} days!\nEnemies defeated: {KillCount}";
+            if (victoryPanel)
+            {
+                victoryPanel.SetActive(true);
+                victoryPanel.transform.SetAsLastSibling();
+            }
+            Time.timeScale = 0f;
+        }
+
+        static void LoadScene(string scene)
+        {
+            GameEnded = false;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(scene);
+        }
+
+        public void AddCoin(int amount)
+        {
+            Coin += amount * CoinReward();
+            UpdateScoreLabel();
+        }
+
+        public void UpdateScoreLabel()
+        {
+            if (scoreLabel)
+                scoreLabel.text = (Coin * 10).ToString();
+        }
+
+        public void AddKill(int amount = 1)
+        {
+            KillCount += amount;
+            UpdateKillLabel();
+        }
+
+        public void AddEliteKill(int amount = 1) => EliteKillCount += amount;
+
+        void UpdateKillLabel()
+        {
+            if (killCountLabel)
+                killCountLabel.text = KillCount.ToString();
+        }
+    }
+}

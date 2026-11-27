@@ -6,16 +6,16 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/FarmGuard/Scenes/Lobby.unity
+    path: Assets/SOWSHIELD/Scenes/Lobby.unity
     guid: 91ea2960ea1e2344f9650d052e94f21b
   - enabled: 1
-    path: Assets/FarmGuard/Scenes/Settings.unity
+    path: Assets/SOWSHIELD/Scenes/Settings.unity
     guid: 0c1f77d0039f2c541917424cbac06312
   - enabled: 1
-    path: Assets/FarmGuard/Scenes/Gameplay.unity
+    path: Assets/SOWSHIELD/Scenes/Gameplay.unity
     guid: d9133b68b339e524ea5045e1e2348795
   - enabled: 1
-    path: Assets/FarmGuard/Scenes/GameOver.unity
+    path: Assets/SOWSHIELD/Scenes/GameOver.unity
     guid: be94069104b526e4a9d3a329c6f9b7c1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

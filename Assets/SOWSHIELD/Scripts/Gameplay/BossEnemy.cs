@@ -1,0 +1,163 @@
+using UnityEngine;
+
+namespace SowShield
+{
+    /// <summary>
+    /// Port dari enemy_3.gd (boss di level 5 dan 10), dengan perbaikan bug asli (sama dengan versi web,
+    /// modifikasi/enemy_3.gd):
+    /// - Boss menyerang berulang (asli: AttackTimer berulang tanpa berhenti, jadi boss hanya menyerang sekali).
+    /// - Jarak serang diukur dari tengah badan ke tengah badan (asli: dari titik asal node, ~22 px di kiri
+    ///   badan boss, sehingga boss yang datang dari kanan berhenti terlalu jauh dan selalu meleset).
+    /// - Statistik per level boss: level 5 HP 120 / damage 8 / defense 3, level 10 HP 180 / 12 / 5
+    ///   (asli: damage 5 dan defense 9, sehingga pukulan pemain hanya mengurangi 1 HP).
+    /// - Tidak ada animasi idle: boss berdiri dengan pose jalan.
+    /// Bar HP-nya ditampilkan BossHpBar di tengah atas layar.
+    /// </summary>
+    public class BossEnemy : EnemyBase
+    {
+        public int baseSpeed = 60;
+        public float attackRangePx = 45f;
+        public float attackCooldown = 1.8f;
+        [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
+        public float attackWindup = 0.35f;
+        public int[] hpByTier = { 120, 180 };
+        public int[] damageByTier = { 8, 12 };
+        public int[] defenseByTier = { 3, 5 };
+
+        public AreaBox attackArea = new AreaBox { centerPx = new Vector2(26.5f, -35.5f), sizePx = new Vector2(75f, 63f) };
+
+        int _speed;
+        int _damage;
+        int _maxHp;
+        int _defense;
+        int _currentHp;
+        float _cooldown;
+        float _windup = -1f;
+        float _attackAnimLeft;
+
+        public int CurrentHp => _currentHp;
+        public int MaxHp => _maxHp;
+
+        void Start()
+        {
+            var level = GameManager.Instance != null ? GameManager.Instance.DayCount : 5;
+            var tier = Mathf.Clamp(level / 5, 1, hpByTier.Length) - 1;
+            _speed = baseSpeed;
+            _damage = damageByTier[tier];
+            _maxHp = hpByTier[tier];
+            _defense = defenseByTier[tier];
+            _currentHp = _maxHp;
+            attackArea.Monitoring = true;
+            Player = FindPlayer();
+            BossHpBar.Show(_currentHp, _maxHp);
+        }
+
+        void OnDestroy() => BossHpBar.Hide();
+
+        static float BodyX(Component body)
+        {
+            foreach (var col in body.GetComponents<Collider2D>())
+                if (!col.isTrigger)
+                    return col.bounds.center.x;
+            return body.transform.position.x;
+        }
+
+        void FixedUpdate()
+        {
+            var dt = Time.fixedDeltaTime;
+            _cooldown = Mathf.Max(_cooldown - dt, 0f);
+            _attackAnimLeft = Mathf.Max(_attackAnimLeft - dt, 0f);
+            if (_windup >= 0f)
+            {
+                _windup -= dt;
+                if (_windup < 0f)
+                    LandHit();
+            }
+
+            if (Player != null)
+            {
+                var dxPx = (BodyX(Player) - BodyX(this)) * Px.PerUnit;
+                if (Mathf.Abs(dxPx) <= 1000f)
+                {
+                    var moveDir = Mathf.Sign(dxPx);
+                    var velocity = moveDir * _speed;
+                    animatedSprite.FlipH = moveDir < 0f;
+                    if (Mathf.Abs(dxPx) <= attackRangePx)
+                    {
+                        velocity = 0f;
+                        AttackPlayer();
+                    }
+                    else if (_attackAnimLeft <= 0f)
+                    {
+                        animatedSprite.Play("run");
+                    }
+                    MoveHorizontal(velocity);
+                }
+                else
+                {
+                    Stand();
+                }
+            }
+            else
+            {
+                Stand();
+            }
+            attackArea.Step(transform, Body);
+        }
+
+        /// <summary>Boss tidak punya animasi idle: berdiri dengan pose jalan.</summary>
+        void Stand()
+        {
+            if (_attackAnimLeft > 0f || animatedSprite == null)
+                return;
+            animatedSprite.Play("run");
+            animatedSprite.Stop();
+        }
+
+        void AttackPlayer()
+        {
+            if (_cooldown > 0f)
+            {
+                Stand();
+                return;
+            }
+            animatedSprite.Play("attack");
+            HasHitPlayer = false;
+            _cooldown = attackCooldown;
+            _windup = attackWindup;
+            _attackAnimLeft = 5f / 6f; // 5 frame pada 6 fps
+        }
+
+        void LandHit()
+        {
+            if (HasHitPlayer || Player == null)
+                return;
+            var playerBody = Player.GetComponent<Rigidbody2D>();
+            if (attackArea.OverlappingBodies(transform, Body).Contains(playerBody))
+            {
+                Player.TakeDamage(_damage);
+                HasHitPlayer = true;
+            }
+        }
+
+        public override void TakeDamage(int amount)
+        {
+            var finalDamage = Mathf.Max(amount - _defense, 1);
+            _currentHp -= finalDamage;
+            BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
+            if (_currentHp <= 0)
+                Die();
+        }
+
+        void Die()
+        {
+            DropItem(new Vector3(16f, 0f, 0f));
+            DropItem(new Vector3(-16f, 0f, 0f));
+            if (GameManager.Instance != null)
+                GameManager.Instance.AddKill();
+            Destroy(gameObject);
+        }
+
+        void OnDrawGizmosSelected() => attackArea.DrawGizmo(transform, Color.magenta);
+    }
+}
