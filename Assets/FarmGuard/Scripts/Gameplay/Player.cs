@@ -25,6 +25,12 @@ namespace FarmGuard
         [Tooltip("AttackArea: kotak di sekitar pemain (tidak ikut berbalik arah).")]
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(1.5f, -4f), sizePx = new Vector2(77.01f, 53.98f) };
 
+        [Header("Efek suara (Audio/sfx_*.wav, dibuat dengan alat/buat_sfx.py)")]
+        public AudioSource sfxSource;
+        public AudioClip swingClip;
+        public AudioClip hitClip;
+        public AudioClip hurtClip;
+
         public int CurrentHp { get; private set; }
 
         Rigidbody2D _body;
@@ -53,11 +59,14 @@ namespace FarmGuard
 
         bool IsOnFloor() => _body.IsTouching(_floorFilter);
 
+        /// <summary>Sedang menapak lantai (dipakai BridgeSag).</summary>
+        public bool IsGrounded => _body != null && IsOnFloor();
+
         void Update()
         {
             // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
             // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
-            if (PauseMenu.IsPaused)
+            if (PauseMenu.IsPaused || MathQuiz.BlocksInput)
             {
                 // Tombol yang ditekan selama jeda tidak dijalankan setelah permainan dilanjutkan.
                 _jumpQueued = false;
@@ -131,6 +140,7 @@ namespace FarmGuard
                 sprite.Play("attack");
                 attackArea.Monitoring = true;
                 attackTimer.StartTimer();
+                PlaySfx(swingClip, 0.4f);
             }
             _attackQueued = false;
         }
@@ -139,6 +149,7 @@ namespace FarmGuard
         {
             if (sprite.Animation != "attack")
                 return;
+            var hitAny = false;
             foreach (var body in attackArea.OverlappingBodies(transform, _body))
             {
                 var enemy = body.GetComponent<EnemyBase>();
@@ -146,10 +157,21 @@ namespace FarmGuard
                 {
                     Debug.Log("Serang musuh (polling): " + enemy.name);
                     enemy.TakeDamage(atk);
+                    hitAny = true;
                 }
             }
+            if (hitAny)
+                PlaySfx(hitClip, 0.63f);
             attackArea.Monitoring = false;
             sprite.Play("idle");
+        }
+
+        void PlaySfx(AudioClip clip, float volume)
+        {
+            if (sfxSource == null || clip == null)
+                return;
+            sfxSource.pitch = Random.Range(0.92f, 1.08f);
+            sfxSource.PlayOneShot(clip, volume);
         }
 
         public void TakeDamage(int amount)
@@ -163,6 +185,7 @@ namespace FarmGuard
             CurrentHp -= reduced;
             if (hpBar)
                 hpBar.SetHp(CurrentHp);
+            PlaySfx(hurtClip, 0.7f);
             Debug.Log("Player kena serang: -" + reduced);
             if (CurrentHp <= 0)
                 GameOver();

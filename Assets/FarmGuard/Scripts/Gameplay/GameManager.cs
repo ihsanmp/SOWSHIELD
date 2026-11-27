@@ -7,7 +7,9 @@ namespace FarmGuard
     /// <summary>
     /// Port dari GamePlayScene.gd (node "Main"): siklus hari perang/damai, warna langit,
     /// koin, jumlah kill, dan label HUD.
-    /// Siang = waktu perang (musuh muncul); malam = istirahat (musuh dihapus, HP penuh).
+    /// Siang = waktu perang (musuh muncul); malam = istirahat (musuh dihapus).
+    /// Perubahan: saat malam HP hanya pulih penuh kalau kuis matematika dijawab benar (MathQuiz);
+    /// nilai koin dan biaya upgrade naik seiring hari (CoinReward, UpgradeCost).
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -26,6 +28,9 @@ namespace FarmGuard
         public TMP_Text dayLabel;
         public TMP_Text killCountLabel;
         public TMP_Text scoreLabel;
+        public MathQuiz quiz;
+        [Tooltip("Panel upgrade, ditutup saat kuis malam muncul.")]
+        public GameObject upgradePanel;
 
         static readonly Color ColorNight = new Color(0.24f, 0.27f, 0.32f);
         static readonly Color ColorSunrise = new Color(1f, 0.93f, 0.8f);
@@ -90,10 +95,29 @@ namespace FarmGuard
             if (_lastIsDaytime && !IsDaytime)
             {
                 CleanEnemies();
-                if (player)
-                    player.HealFull();
+                AskHeal();
             }
             _lastIsDaytime = IsDaytime;
+        }
+
+        /// <summary>Nilai satu koin (dalam koin): hari 1-3 x1, hari 4-6 x2, dst.</summary>
+        public int CoinReward() => 1 + (DayCount - 1) / 3;
+
+        /// <summary>Biaya satu upgrade (dalam koin): hari 1-2: 1, hari 3-4: 2, dst.</summary>
+        public int UpgradeCost() => 1 + (DayCount - 1) / 2;
+
+        void AskHeal()
+        {
+            if (player == null || player.CurrentHp >= player.maxHp)
+                return;
+            if (quiz == null)
+            {
+                player.HealFull();
+                return;
+            }
+            if (upgradePanel)
+                upgradePanel.SetActive(false);
+            quiz.Ask("NIGHT HAS FALLEN", "Answer correctly to restore your HP to full.", false, player.HealFull);
         }
 
         static void CleanEnemies()
@@ -120,7 +144,7 @@ namespace FarmGuard
 
         public void AddCoin(int amount)
         {
-            Coin += amount;
+            Coin += amount * CoinReward();
             UpdateScoreLabel();
         }
 

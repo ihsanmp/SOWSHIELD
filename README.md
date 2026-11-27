@@ -15,10 +15,19 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 | Jalan | A/D atau panah kiri/kanan | Stik kiri / D-pad |
 | Lompat | W, panah atas, Space, Enter | Tombol A (bawah) |
 | Serang | J, K, X — tahan untuk menyerang terus | Klik kiri (bukan di atas tombol UI) / tombol X (kiri) / RT |
-| Menu pause | P / Esc atau ikon pause di kanan atas: menu pause (CONTINUE, SETTINGS). Esc lebih dulu menutup popup setting / panel upgrade / HOW TO PLAY yang terbuka | Start / Select |
+| Menu pause | P / Esc atau ikon pause di kanan atas: menu pause (CONTINUE, RESTART, SETTINGS, EXIT ke lobby). Esc lebih dulu menutup popup setting / panel upgrade / HOW TO PLAY yang terbuka | Start / Select |
+| Kuis | 1-4 memilih jawaban, R soal baru (setelah salah), Esc membatalkan kuis upgrade | |
 | Layar penuh | F11 | |
 
 Petunjuk kontrol singkat muncul di bawah layar selama 8 detik pertama gameplay.
+
+## Perubahan gameplay (sama dengan versi web)
+- **Kuis matematika sebelum nyawa bertambah** (`Scripts/UI/MathQuiz.cs`): saat malam, HP hanya pulih penuh kalau soal dijawab benar (dilewati kalau HP sudah penuh); upgrade Health juga harus didahului soal, dan koin hanya terpakai kalau benar. Jawaban salah: nyawa tidak bertambah, ada tombol REFRESH (soal baru) dan EXIT (akhiri permainan, ke layar game over). Soal makin sulit seiring hari dan jumlah jawaban benar (8 tingkat: penjumlahan sampai operasi campuran). Waktu game berhenti selama kuis.
+- **Biaya upgrade dan nilai koin naik seiring hari** (`GameManager.UpgradeCost` / `CoinReward`): biaya 1 koin di hari 1-2, 2 di hari 3-4, dst.; nilai koin x1 di hari 1-3, x2 di hari 4-6, dst. Biaya tampil di bawah tiap tombol UPGRADE, nilai koin di bawah BACK.
+- **Judul panel upgrade "STATUS"** (`Art/UI Upgrade/status_panel.png`, dibuat dengan `alat/judul_status.py` di proyek web).
+- **Jembatan dan kaki musuh** (`Scripts/Gameplay/BridgeSag.cs`): gambar pemain dan musuh diturunkan mengikuti papan jembatan yang melengkung; musuh juga diturunkan `EnemyBase.footOffsetPx` (prajurit 4,6 px, boss 3,5 px) karena di game asli gambarnya sedikit di atas rumput. Hanya gambar yang digeser, fisika tetap.
+- **Menu pause**: CONTINUE, RESTART, SETTINGS, EXIT. Hanya tombol utama (CONTINUE, dan START di lobby) yang terang (`Art/UI/continue_terang.png`, `start_terang.png`); tombol lain diredupkan. Lapisan gelap memakai alpha 0,8 karena color space Linear membuat alpha 0,55 tampak lebih terang dari versi web.
+- **Efek suara** (`Assets/FarmGuard/Audio`): ayunan pedang, pedang mengenai musuh, pemain terkena serangan. Dibuat sendiri dengan sintesis (`alat/buat_sfx.py` di proyek web), bebas lisensi.
 
 ## Versi Windows (.exe)
 Hasil build ada di `Builds\Windows\FarmGuard.exe` (folder `Builds` tidak masuk git). Seluruh isi folder

@@ -1,10 +1,12 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace FarmGuard
 {
     /// <summary>
-    /// Tombol PAUSE di kanan atas gameplay dan menu pause berisi CONTINUE dan SETTINGS.
+    /// Tombol PAUSE di kanan atas gameplay dan menu pause berisi CONTINUE, RESTART, SETTINGS, EXIT
+    /// (atas ke bawah; hanya CONTINUE yang terang). RESTART memulai ulang permainan, EXIT kembali ke lobby.
     /// Saat dijeda, waktu game berhenti (musuh, siklus hari, animasi); musik tetap berputar.
     /// SETTINGS membuka popup setting di atas menu pause (game tetap dijeda);
     /// APPLY/CONTINUE di popup kembali ke menu pause, BACK kembali ke lobby.
@@ -16,6 +18,8 @@ namespace FarmGuard
         public Button pauseButton;
         public Button continueButton;
         public Button settingsButton;
+        public Button restartButton;
+        public Button exitButton;
         [Tooltip("Menu pause (gelap + PAUSED + CONTINUE + SETTINGS), tidak aktif saat bermain.")]
         public GameObject overlay;
         [Tooltip("Popup setting yang dibuka dari menu pause.")]
@@ -34,6 +38,10 @@ namespace FarmGuard
                 continueButton.onClick.AddListener(Continue);
             if (settingsButton)
                 settingsButton.onClick.AddListener(OpenSettings);
+            if (restartButton)
+                restartButton.onClick.AddListener(() => LoadScene(SceneNames.Gameplay));
+            if (exitButton)
+                exitButton.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
             if (overlay)
                 overlay.SetActive(false);
             if (settingsPopup)
@@ -59,6 +67,9 @@ namespace FarmGuard
                         child.gameObject.SetActive(showMenu);
             }
 
+            // Kuis matematika sedang terbuka: biarkan kuis yang menangani tombol.
+            if (MathQuiz.BlocksInput)
+                return;
             if (GameInput.PausePressed)
             {
                 Toggle();
@@ -114,6 +125,13 @@ namespace FarmGuard
             Time.timeScale = 1f;
             if (overlay)
                 overlay.SetActive(false);
+        }
+
+        static void LoadScene(string scene)
+        {
+            IsPaused = false;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(scene);
         }
 
         void OpenSettings()

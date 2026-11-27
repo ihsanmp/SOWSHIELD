@@ -12,6 +12,8 @@ namespace FarmGuard
         public SpriteAnim animatedSprite;
         public GodotTimer attackTimer;
         public GameObject itemDropPrefab;
+        [Tooltip("Gambar diturunkan sekian piksel supaya kaki menapak rumput (musuh tidak punya gravitasi dan muncul di y=580).")]
+        public float footOffsetPx;
 
         protected Rigidbody2D Body;
         protected Player Player;

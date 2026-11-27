@@ -29,6 +29,9 @@ namespace FarmGuard.EditorTools
         const string PrefabDir = Root + "/Prefabs";
         const string SceneDir = Root + "/Scenes";
 
+        // Proyek memakai color space Linear: lapisan hitam dengan alpha 0,55 hanya menggelapkan ~30% di layar,
+        // jadi alpha dinaikkan supaya sama gelapnya dengan versi web (Godot, alpha 0,55-0,6).
+        const float OverlayDim = 0.8f;
         static readonly Color PanelDark = new Color(0.1f, 0.1f, 0.1f, 0.6f);
         static readonly Color Yellow = new Color32(0xff, 0xd2, 0x57, 0xff);
         static readonly Color Body = new Color32(0xff, 0xf1, 0xd0, 0xff);
@@ -384,6 +387,7 @@ namespace FarmGuard.EditorTools
             enemy.baseDamage = 3;
             enemy.patrolAnimation = "idle";
             enemy.isElite = false;
+            enemy.footOffsetPx = 4.6f; // kaki prajurit digambar di y~579,4, rumput di y=584
             enemy.attackArea = new AreaBox { centerPx = new Vector2(40f, -28f), sizePx = new Vector2(87f, 54.75f) };
             return SavePrefab(root, "Enemy1");
         }
@@ -422,6 +426,7 @@ namespace FarmGuard.EditorTools
             // Timer bawaan Godot: 1 detik, berulang, tidak autostart.
             boss.attackTimer = Timer(root, 1f, false, false);
             boss.itemDropPrefab = coin;
+            boss.footOffsetPx = 3.5f; // kaki boss digambar di y~581 saat berjalan, rumput di y=584
             return SavePrefab(root, "Enemy3");
         }
 
@@ -557,6 +562,13 @@ namespace FarmGuard.EditorTools
             return button;
         }
 
+        /// <summary>Meredupkan ikon tombol (pengali kecerahan).</summary>
+        static void Dim(Button button, float factor)
+        {
+            if (button.targetGraphic)
+                button.targetGraphic.color = new Color(factor, factor, factor, 1f);
+        }
+
         static TextMeshProUGUI TextAt(Transform parent, string name, string text, float x, float y, float w, float h, float size,
             Color color, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, bool outline = true)
         {
@@ -658,11 +670,13 @@ namespace FarmGuard.EditorTools
             var ui = MakeCanvas("UI", 0);
             // Posisi asli dirancang untuk 3 tombol; START dan SETTINGS digeser (-15.1, +18.85) agar tepat di tengah.
             const float dx = -15.1f, dy = 18.85f;
-            var start = IconButton(ui, "start", S("Lobby/start r2.png"), 490f + dx, 241f + dy, 508f * 0.4f, 186f * 0.3f, 0.4f, 0.3f);
+            // Hanya START (tombol utama) yang terang (start_terang.png = start r2 x1,17); SETTINGS diredupkan.
+            var start = IconButton(ui, "start", S("UI/start_terang.png"), 490f + dx, 241f + dy, 508f * 0.4f, 186f * 0.3f, 0.4f, 0.3f);
             var startAction = start.gameObject.AddComponent<MenuActions>();
             startAction.kind = MenuActions.Kind.LoadScene;
             startAction.sceneName = SceneNames.Gameplay;
             var setting = IconButton(ui, "setting", S("Lobby/setting r1.png"), 489f + dx, 309f + dy, 508f * 0.4f, 201f * 0.3f, 0.4f, 0.3f);
+            Dim(setting, 0.8f);
             var settingAction = setting.gameObject.AddComponent<MenuActions>();
             settingAction.kind = MenuActions.Kind.LoadScene;
             settingAction.sceneName = SceneNames.Settings;
@@ -703,9 +717,39 @@ namespace FarmGuard.EditorTools
             return SaveScene(scene, SceneNames.Settings);
         }
 
+        static MathQuiz BuildMathQuiz(Transform hud)
+        {
+            var overlay = ImageAt(hud, "MathQuiz", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim + 0.02f));
+            overlay.raycastTarget = true;
+            const float w = 540f, h = 400f;
+            var panel = ImageAt(overlay.transform, "Panel", S("UI/panel_brown.png"), (Px.ScreenW - w) / 2f, (Px.ScreenH - h) / 2f, w, h);
+            panel.raycastTarget = true;
+            // Komponen di HUD (selalu aktif), bukan di overlay yang disembunyikan, supaya Awake langsung berjalan.
+            var quiz = hud.gameObject.AddComponent<MathQuiz>();
+            quiz.overlay = overlay.gameObject;
+            quiz.titleLabel = TextAt(panel.transform, "Title", "", 0f, 12f, w, 40f, 30f, Yellow, TextAlignmentOptions.Center);
+            quiz.titleLabel.GetComponent<TextOutline>().outlineWidth = 0.3f;
+            quiz.subtitleLabel = TextAt(panel.transform, "Subtitle", "", 20f, 52f, w - 40f, 40f, 15f, Body, TextAlignmentOptions.Center);
+            quiz.subtitleLabel.textWrappingMode = TextWrappingModes.Normal;
+            quiz.levelLabel = TextAt(panel.transform, "Level", "", w - 110f, 12f, 96f, 20f, 13f, Yellow, TextAlignmentOptions.Right);
+            quiz.questionLabel = TextAt(panel.transform, "Question", "", 0f, 96f, w, 60f, 44f, Color.white, TextAlignmentOptions.Center);
+            quiz.questionLabel.GetComponent<TextOutline>().outlineWidth = 0.25f;
+            const float bw = 220f, bh = 50f, gap = 16f;
+            var left = (w - (bw * 2f + gap)) / 2f;
+            quiz.choices = Enumerable.Range(0, 4)
+                .Select(i => BrownButton(panel.transform, "Choice" + (i + 1), "", left + (i % 2) * (bw + gap), 168f + (i / 2) * (bh + 12f), bw, bh, 24f))
+                .ToArray();
+            quiz.feedbackLabel = TextAt(panel.transform, "Feedback", "", 20f, 290f, w - 40f, 34f, 17f, Body, TextAlignmentOptions.Center);
+            quiz.refreshButton = BrownButton(panel.transform, "Refresh", "REFRESH", left, 334f, bw, 48f, 22f);
+            quiz.exitButton = BrownButton(panel.transform, "Exit", "EXIT", left + bw + gap, 334f, bw, 48f, 22f);
+            overlay.transform.SetAsLastSibling();
+            overlay.gameObject.SetActive(false);
+            return quiz;
+        }
+
         static HowToPlayPanel BuildHowToPlay(Transform ui)
         {
-            var overlay = ImageAt(ui, "HowToPlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, 0.6f));
+            var overlay = ImageAt(ui, "HowToPlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim + 0.02f));
             overlay.raycastTarget = true;
             var panel = ImageAt(overlay.transform, "Panel", S("UI/panel_brown.png"), 26f, 12f, 1100f, 624f);
             panel.raycastTarget = true;
@@ -807,6 +851,11 @@ namespace FarmGuard.EditorTools
             p.sprite = panim;
             p.hpBar = hearts;
             p.attackTimer = Timer(player, 0.3f, true, true);
+            p.sfxSource = player.AddComponent<AudioSource>();
+            p.sfxSource.playOnAwake = false;
+            p.swingClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_ayun.wav");
+            p.hitClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena.wav");
+            p.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_sakit.wav");
 
             // Spawner
             var spawnerGo = Go("EnemySpawner", main);
@@ -856,7 +905,8 @@ namespace FarmGuard.EditorTools
             // Upgrade
             var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, PanelDark);
             upPanel.raycastTarget = true;
-            ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/setting upgrade karakter done1.png"), 1f, -2f, 150f, 240f);
+            // Judul "STATUS" (gambar aslinya bertuliskan "SETTINGS"; dibuat dengan alat/judul_status.py).
+            ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/status_panel.png"), 1f, -2f, 150f, 240f);
             var atkL = TextAt(upPanel.transform, "AtkPoint", "0", 36f, 68f, 36f, 23f, 16f, Color.white);
             var hpL = TextAt(upPanel.transform, "HeathPoint", "0", 36f, 130f, 37f, 23f, 16f, Color.white);
             var arL = TextAt(upPanel.transform, "ArmorPoint", "0", 36f, 188f, 45f, 23f, 16f, Color.white);
@@ -869,6 +919,12 @@ namespace FarmGuard.EditorTools
             upgrade.healthButton = IconButton(upPanel.transform, "Health", upIcon, 88f, 139f, 51.6f, 21.4f, 0.2f, 0.2f);
             upgrade.armorButton = IconButton(upPanel.transform, "Armor", upIcon, 88f, 201f, 51.6f, 21.4f, 0.2f, 0.2f);
             upgrade.backButton = IconButton(upPanel.transform, "Back", S("settings/Back1.png"), 23f, 246f, 101.6f, 43.2f, 0.2f, 0.2f);
+            // Biaya di bawah tiap tombol UPGRADE, nilai koin di bawah BACK.
+            upgrade.costLabels = new[] { 80f, 139f, 201f }
+                .Select((y, i) => TextAt(upPanel.transform, "Cost" + i, "Cost: 10", 80f, y + 21f, 68f, 14f, 11f, Yellow, TextAlignmentOptions.Center))
+                .Cast<TMP_Text>().ToArray();
+            var info = ImageAt(upPanel.transform, "Info", null, 4f, 292f, 144f, 34f, new Color(0.16f, 0.07f, 0.02f, 0.85f));
+            upgrade.infoLabel = TextAt(info.transform, "Label", "", 0f, 0f, 144f, 34f, 11f, Body, TextAlignmentOptions.Center);
             upPanel.gameObject.SetActive(false);
 
             var upBtn = IconButton(hud, "UpgradeButton", S("UI Upgrade/ui setting buat upgrade2.png"), 1115f, 41f, 25.4f, 36.55f, 0.05f, 0.05f);
@@ -882,23 +938,43 @@ namespace FarmGuard.EditorTools
             hint.gameObject.AddComponent<ControlsHint>();
             TextAt(hint.transform, "Label", ControlsHint.Text, 0f, 0f, 900f, 34f, 16f, Color.white, TextAlignmentOptions.Center);
 
-            // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE dan SETTINGS.
+            // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE, RESTART, SETTINGS, EXIT.
             var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 9f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
-            var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, 0.55f));
+            var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim));
             overlay.raycastTarget = true;
-            TextAt(overlay.transform, "Title", "PAUSED", 0f, 190f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
+            TextAt(overlay.transform, "Title", "PAUSED", 0f, 118f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
                 .GetComponent<TextOutline>().outlineWidth = 0.3f;
-            var cont = IconButton(overlay.transform, "Continue", S("settings/Continue3.png"), 476f, 275f, 200f, 73.6f, 0.4f, 0.4f);
-            var settingsBtn = IconButton(overlay.transform, "Settings", S("Lobby/setting r1.png"), 476f, 360f, 200f, 77.2f, 0.4f, 0.4f);
+            // Lebar 180, atas ke bawah; hanya CONTINUE yang terang (continue_terang.png = Continue3 x1,4),
+            // tombol lain diredupkan ke kecerahan yang sama (~80).
+            const float menuW = 180f, menuX = (Px.ScreenW - menuW) / 2f;
+            var menuY = 200f;
+            Button MenuButton(string name, string sprite, float texW, float texH, float dim)
+            {
+                var k = menuW / texW;
+                var b = IconButton(overlay.transform, name, S(sprite), menuX, menuY, menuW, texH * k, k, k);
+                if (dim < 1f)
+                    Dim(b, dim);
+                menuY += texH * k + 10f;
+                return b;
+            }
+            var cont = MenuButton("Continue", "UI/continue_terang.png", 500f, 184f, 1f);
+            var restartBtn = MenuButton("Restart", "game over/ui game over r1.png", 500f, 220f, 0.74f);
+            var settingsBtn = MenuButton("Settings", "Lobby/setting r1.png", 500f, 193f, 0.8f);
+            var exitBtn = MenuButton("Exit", "Lobby/exit r1.png", 500f, 222f, 0.81f);
             // Popup setting tampil di atas menu pause.
             popup.transform.SetAsLastSibling();
             var pause = hud.gameObject.AddComponent<PauseMenu>();
             pause.pauseButton = pauseBtn;
             pause.continueButton = cont;
             pause.settingsButton = settingsBtn;
+            pause.restartButton = restartBtn;
+            pause.exitButton = exitBtn;
             pause.overlay = overlay.gameObject;
             pause.settingsPopup = popup.gameObject;
             pause.panelsToClose = new[] { upPanel.gameObject };
+
+            // Kuis matematika sebelum HP bertambah (di atas semua UI lain).
+            var quiz = BuildMathQuiz(hud);
 
             // Main
             var gm = main.gameObject.AddComponent<GameManager>();
@@ -907,6 +983,9 @@ namespace FarmGuard.EditorTools
             gm.dayLabel = day;
             gm.killCountLabel = kill;
             gm.scoreLabel = score;
+            gm.quiz = quiz;
+            gm.upgradePanel = upPanel.gameObject;
+            main.gameObject.AddComponent<BridgeSag>();
 
             EventSystemObject();
             return SaveScene(scene, SceneNames.Gameplay);

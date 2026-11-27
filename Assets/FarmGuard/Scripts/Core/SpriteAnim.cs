@@ -40,6 +40,7 @@ namespace FarmGuard
         bool _playing;
         bool _flip;
         Vector3 _basePos;
+        float _extraY;
 
         public string Animation => _clip != null ? _clip.name : "";
         public bool IsPlaying => _playing;
@@ -53,6 +54,19 @@ namespace FarmGuard
                     return;
                 _flip = value;
                 Apply();
+            }
+        }
+
+        /// <summary>Geser gambar ke atas/bawah (unit dunia) tanpa memindahkan objeknya, mis. di jembatan.</summary>
+        public float ExtraY
+        {
+            get => _extraY;
+            set
+            {
+                if (Mathf.Approximately(_extraY, value))
+                    return;
+                _extraY = value;
+                ApplyPosition();
             }
         }
 
@@ -148,12 +162,19 @@ namespace FarmGuard
             var sprite = _clip.frames[Mathf.Clamp(_frame, 0, _clip.frames.Length - 1)];
             _renderer.sprite = sprite;
             _renderer.flipX = _flip;
-            if (topLeftAnchored)
+            if (topLeftAnchored || !Mathf.Approximately(_extraY, 0f))
+                ApplyPosition();
+        }
+
+        void ApplyPosition()
+        {
+            var pos = _basePos + new Vector3(0f, _extraY, 0f);
+            if (topLeftAnchored && _flip && _renderer != null && _renderer.sprite != null)
             {
                 // flipX membalik di sekitar pivot (kiri-atas); geser selebar sprite supaya kotaknya tetap.
-                var width = sprite != null ? sprite.bounds.size.x * transform.localScale.x : 0f;
-                transform.localPosition = _basePos + (_flip ? new Vector3(width, 0f, 0f) : Vector3.zero);
+                pos.x += _renderer.sprite.bounds.size.x * transform.localScale.x;
             }
+            transform.localPosition = pos;
         }
     }
 }
