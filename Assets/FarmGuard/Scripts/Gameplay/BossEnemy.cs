@@ -3,19 +3,26 @@ using UnityEngine;
 namespace FarmGuard
 {
     /// <summary>
-    /// Port dari enemy_3.gd (boss yang muncul setiap hari ke-7).
-    /// Perilaku asli dipertahankan apa adanya:
-    /// - day_cycle selalu 1, jadi boss_cycle = 0: damage 5, HP 95, defense 9;
-    /// - AttackTimer memakai pengaturan bawaan Godot (1 detik, berulang), jadi boss hanya menyerang sekali;
-    /// - area serangan aktif sejak muncul, jadi sentuhan pertama dengan pemain langsung melukai.
+    /// Port dari enemy_3.gd (boss di level 5 dan 10), dengan perbaikan bug asli (sama dengan versi web,
+    /// modifikasi/enemy_3.gd):
+    /// - Boss menyerang berulang (asli: AttackTimer berulang tanpa berhenti, jadi boss hanya menyerang sekali).
+    /// - Jarak serang diukur dari tengah badan ke tengah badan (asli: dari titik asal node, ~22 px di kiri
+    ///   badan boss, sehingga boss yang datang dari kanan berhenti terlalu jauh dan selalu meleset).
+    /// - Statistik per level boss: level 5 HP 120 / damage 8 / defense 3, level 10 HP 180 / 12 / 5
+    ///   (asli: damage 5 dan defense 9, sehingga pukulan pemain hanya mengurangi 1 HP).
+    /// - Tidak ada animasi idle: boss berdiri dengan pose jalan.
+    /// Bar HP-nya ditampilkan BossHpBar di tengah atas layar.
     /// </summary>
     public class BossEnemy : EnemyBase
     {
         public int baseSpeed = 60;
-        public int baseDamage = 15;
-        public int baseHp = 100;
-        public int baseDefense = 10;
-        public int dayCycle = 1;
+        public float attackRangePx = 45f;
+        public float attackCooldown = 1.8f;
+        [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
+        public float attackWindup = 0.35f;
+        public int[] hpByTier = { 120, 180 };
+        public int[] damageByTier = { 8, 12 };
+        public int[] defenseByTier = { 3, 5 };
 
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(26.5f, -35.5f), sizePx = new Vector2(75f, 63f) };
 
@@ -24,44 +31,63 @@ namespace FarmGuard
         int _maxHp;
         int _defense;
         int _currentHp;
+        float _cooldown;
+        float _windup = -1f;
+        float _attackAnimLeft;
 
-        protected override void Awake()
-        {
-            base.Awake();
-            if (attackTimer)
-                attackTimer.Timeout += OnAttackTimerTimeout;
-            if (animatedSprite)
-                animatedSprite.Finished += OnAnimatedSpriteAnimationFinished;
-            attackArea.BodyEntered += b => OnAttackAreaBodyEntered(b, _damage);
-        }
+        public int CurrentHp => _currentHp;
+        public int MaxHp => _maxHp;
 
         void Start()
         {
-            var bossCycle = dayCycle / 7;
+            var level = GameManager.Instance != null ? GameManager.Instance.DayCount : 5;
+            var tier = Mathf.Clamp(level / 5, 1, hpByTier.Length) - 1;
             _speed = baseSpeed;
-            _damage = baseDamage + (bossCycle - 1) * 10;
-            _maxHp = baseHp + (bossCycle - 1) * 5;
-            _defense = baseDefense + (bossCycle - 1) * 1;
+            _damage = damageByTier[tier];
+            _maxHp = hpByTier[tier];
+            _defense = defenseByTier[tier];
             _currentHp = _maxHp;
+            attackArea.Monitoring = true;
             Player = FindPlayer();
+            BossHpBar.Show(_currentHp, _maxHp);
+        }
+
+        void OnDestroy() => BossHpBar.Hide();
+
+        static float BodyX(Component body)
+        {
+            foreach (var col in body.GetComponents<Collider2D>())
+                if (!col.isTrigger)
+                    return col.bounds.center.x;
+            return body.transform.position.x;
         }
 
         void FixedUpdate()
         {
+            var dt = Time.fixedDeltaTime;
+            _cooldown = Mathf.Max(_cooldown - dt, 0f);
+            _attackAnimLeft = Mathf.Max(_attackAnimLeft - dt, 0f);
+            if (_windup >= 0f)
+            {
+                _windup -= dt;
+                if (_windup < 0f)
+                    LandHit();
+            }
+
             if (Player != null)
             {
-                var dist = DistanceToPlayerPx();
-                if (dist <= 1000f)
+                var dxPx = (BodyX(Player) - BodyX(this)) * Px.PerUnit;
+                if (Mathf.Abs(dxPx) <= 1000f)
                 {
-                    var moveDir = DirectionToPlayer();
+                    var moveDir = Mathf.Sign(dxPx);
                     var velocity = moveDir * _speed;
                     animatedSprite.FlipH = moveDir < 0f;
-                    if (dist <= 60f)
+                    if (Mathf.Abs(dxPx) <= attackRangePx)
                     {
                         velocity = 0f;
                         AttackPlayer();
                     }
-                    else
+                    else if (_attackAnimLeft <= 0f)
                     {
                         animatedSprite.Play("run");
                     }
@@ -69,44 +95,56 @@ namespace FarmGuard
                 }
                 else
                 {
-                    Patrol();
+                    Stand();
                 }
             }
             else
             {
-                Patrol();
+                Stand();
             }
             attackArea.Step(transform, Body);
         }
 
-        void Patrol()
+        /// <summary>Boss tidak punya animasi idle: berdiri dengan pose jalan.</summary>
+        void Stand()
         {
-            if (animatedSprite)
-                animatedSprite.Play("idle"); // animasi "idle" tidak ada di boss asli; diabaikan
+            if (_attackAnimLeft > 0f || animatedSprite == null)
+                return;
+            animatedSprite.Play("run");
+            animatedSprite.Stop();
         }
 
         void AttackPlayer()
         {
-            if (!attackTimer.IsStopped)
+            if (_cooldown > 0f)
+            {
+                Stand();
                 return;
+            }
             animatedSprite.Play("attack");
-            attackArea.Monitoring = true;
             HasHitPlayer = false;
-            attackTimer.StartTimer();
+            _cooldown = attackCooldown;
+            _windup = attackWindup;
+            _attackAnimLeft = 5f / 6f; // 5 frame pada 6 fps
         }
 
-        void OnAttackTimerTimeout() => attackArea.Monitoring = false;
-
-        void OnAnimatedSpriteAnimationFinished()
+        void LandHit()
         {
-            if (animatedSprite.Animation == "attack")
-                animatedSprite.Play("idle");
+            if (HasHitPlayer || Player == null)
+                return;
+            var playerBody = Player.GetComponent<Rigidbody2D>();
+            if (attackArea.OverlappingBodies(transform, Body).Contains(playerBody))
+            {
+                Player.TakeDamage(_damage);
+                HasHitPlayer = true;
+            }
         }
 
         public override void TakeDamage(int amount)
         {
             var finalDamage = Mathf.Max(amount - _defense, 1);
             _currentHp -= finalDamage;
+            BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
             if (_currentHp <= 0)
                 Die();
         }

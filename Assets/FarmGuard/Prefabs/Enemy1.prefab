@@ -266,6 +266,7 @@ MonoBehaviour:
   attackTimer: {fileID: 8210558266112271364}
   itemDropPrefab: {fileID: 3083280843022039623, guid: f55f6de4c1047994f809b411f36388a9, type: 3}
   footOffsetPx: 4.6
+  armored: 0
   speed: 80
   chaseRange: 1000
   attackRange: 40

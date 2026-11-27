@@ -22,12 +22,31 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 Petunjuk kontrol singkat muncul di bawah layar selama 8 detik pertama gameplay.
 
 ## Perubahan gameplay (sama dengan versi web)
-- **Kuis matematika sebelum nyawa bertambah** (`Scripts/UI/MathQuiz.cs`): saat malam, HP hanya pulih penuh kalau soal dijawab benar (dilewati kalau HP sudah penuh); upgrade Health juga harus didahului soal, dan koin hanya terpakai kalau benar. Jawaban salah: nyawa tidak bertambah, ada tombol REFRESH (soal baru) dan EXIT (akhiri permainan, ke layar game over). Soal makin sulit seiring hari dan jumlah jawaban benar (8 tingkat: penjumlahan sampai operasi campuran). Waktu game berhenti selama kuis.
+- **10 level, bukan hari berbasis waktu** (`GameManager`, `EnemySpawner`): level n berisi 3 + (n-1) musuh, boss di level 5 dan 10. Level naik setelah semua musuh level itu dikalahkan; siklus siang/malam dihapus. Saat ganti hari: kuis pemulihan HP (kalau HP tidak penuh), layar langsung gelap dengan teks besar "DAY n" (~2,35 detik), lalu level berikutnya. Setelah level 10: layar VICTORY (RESTART / MAIN MENU).
+- **Boss diperbaiki** (`Scripts/Gameplay/BossEnemy.cs`, sama dengan `modifikasi/enemy_3.gd` di web): menyerang berulang (jeda 1,8 detik, pukulan mendarat 0,35 detik setelah ayunan), jarak serang diukur dari tengah badan, statistik per level boss (level 5: HP 120 / damage 8 / defense 3; level 10: HP 180 / 12 / 5). Di game asli boss hanya menyerang sekali, sering meleset, dan pukulan pemain hanya mengurangi 1 HP. Bar HP boss tampil di tengah atas (`Scripts/UI/BossHpBar.cs`).
+- **Progress bar 10 level** di tengah atas (`Scripts/UI/LevelBar.cs`), menggantikan ikon matahari: level selesai berwarna emas, level sekarang terisi sesuai musuh yang dikalahkan, level boss bertanda ikon boss.
+- **Kuis matematika sebelum nyawa bertambah** (`Scripts/UI/MathQuiz.cs`): saat naik level, HP hanya pulih penuh kalau soal dijawab benar (dilewati kalau HP sudah penuh); upgrade Health juga harus didahului soal, dan koin hanya terpakai kalau benar. Jawaban salah: nyawa tidak bertambah, ada tombol REFRESH (soal baru) dan EXIT (akhiri permainan, ke layar game over). Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat, satu operasi per soal: penjumlahan, pengurangan, lalu paling sulit perkalian dan pembagian). Waktu game berhenti selama kuis.
 - **Biaya upgrade dan nilai koin naik seiring hari** (`GameManager.UpgradeCost` / `CoinReward`): biaya 1 koin di hari 1-2, 2 di hari 3-4, dst.; nilai koin x1 di hari 1-3, x2 di hari 4-6, dst. Biaya tampil di bawah tiap tombol UPGRADE, nilai koin di bawah BACK.
 - **Judul panel upgrade "STATUS"** (`Art/UI Upgrade/status_panel.png`, dibuat dengan `alat/judul_status.py` di proyek web).
 - **Jembatan dan kaki musuh** (`Scripts/Gameplay/BridgeSag.cs`): gambar pemain dan musuh diturunkan mengikuti papan jembatan yang melengkung; musuh juga diturunkan `EnemyBase.footOffsetPx` (prajurit 4,6 px, boss 3,5 px) karena di game asli gambarnya sedikit di atas rumput. Hanya gambar yang digeser, fisika tetap.
 - **Menu pause**: CONTINUE, RESTART, SETTINGS, EXIT. Hanya tombol utama (CONTINUE, dan START di lobby) yang terang (`Art/UI/continue_terang.png`, `start_terang.png`); tombol lain diredupkan. Lapisan gelap memakai alpha 0,8 karena color space Linear membuat alpha 0,55 tampak lebih terang dari versi web.
 - **Efek suara** (`Assets/FarmGuard/Audio`): ayunan pedang, pedang mengenai musuh, pemain terkena serangan. Dibuat sendiri dengan sintesis (`alat/buat_sfx.py` di proyek web), bebas lisensi.
+
+## Terpasang di laptop (shortcut)
+Game dan proyeknya tetap di drive D; yang dipasang hanya shortcut:
+| Shortcut | Lokasi | Fungsi |
+|---|---|---|
+| **FarmGuard** | Desktop dan Start Menu > FarmGuard | Main game (`Builds\Windows\FarmGuard.exe`) |
+| **FarmGuard - Edit di Unity** | Start Menu > FarmGuard | Buka proyek ini di Unity 6000.3.25f1 untuk dimodifikasi |
+| **FarmGuard - Build Ulang** | Start Menu > FarmGuard | Jalankan `Build-FarmGuard.bat`: bangun ulang scene/prefab lalu `FarmGuard.exe` |
+| **FarmGuard - Folder Proyek** | Start Menu > FarmGuard | Buka folder `D:\FarmGuard-Unity` |
+
+Cara memodifikasi:
+1. Buka **FarmGuard - Edit di Unity**, ubah skrip di `Assets/FarmGuard/Scripts` atau tata letak di `Assets/FarmGuard/Editor/FarmGuardBuilder.cs` (scene dan prefab dibuat dari builder ini; perubahan langsung di scene akan tertimpa saat build ulang).
+2. Coba dulu di Editor: buka `Assets/FarmGuard/Scenes/Lobby.unity`, tekan Play (menu **FarmGuard > Build Everything** setelah mengubah builder).
+3. Tutup Unity Editor dan game, lalu jalankan **FarmGuard - Build Ulang**. Shortcut **FarmGuard** otomatis membuka versi terbaru.
+
+Angka yang sering diubah: jumlah level (`GameManager.MaxLevel`), musuh per level dan level boss (`EnemySpawner.BaseEnemies`, `MaxEnemies`, `BossEvery`), HP awal (`Player.maxHp`, `HeartBar.maxHp`, `UpgradePanel.BaseHp`), soal kuis (`MathQuiz.MakeQuestion`).
 
 ## Versi Windows (.exe)
 Hasil build ada di `Builds\Windows\FarmGuard.exe` (folder `Builds` tidak masuk git). Seluruh isi folder
@@ -65,7 +84,6 @@ saat builder dijalankan lagi.
 Supaya permainannya sama dengan versi web, beberapa keanehan di kode asli ikut dipertahankan
 (semuanya diberi komentar di kodenya):
 - Statistik musuh tidak bertambah per hari: `get_current_day()` tidak ada di skrip asli, jadi selalu hari 0.
-- Boss memakai `day_cycle = 1` (damage 5, HP 95, defense 9) dan timer serangannya berulang, jadi boss hanya menyerang sekali.
 - Bar hati di atas pemain selalu 3 hati (maks 30 HP), walau HP maksimal di-upgrade.
 - Ada "langit-langit" tak terlihat di tilemap asli (y = 488 piksel) yang membatasi tinggi lompatan.
 - Popup setting di gameplay tidak menghentikan permainan.

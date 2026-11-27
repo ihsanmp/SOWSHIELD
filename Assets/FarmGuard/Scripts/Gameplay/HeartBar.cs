@@ -8,7 +8,7 @@ namespace FarmGuard
     /// </summary>
     public class HeartBar : MonoBehaviour
     {
-        public int maxHp = 30;
+        public int maxHp = 50; // 5 hati (asli 30)
         public int heartValue = 10;
         public Sprite heartFull;
         public Sprite heartEmpty;

@@ -12,7 +12,8 @@ namespace FarmGuard
     /// <summary>
     /// Kuis matematika pilihan ganda yang harus dijawab sebelum nyawa (HP) bertambah:
     /// saat malam tiba (pemulihan HP) dan saat membeli upgrade Health.
-    /// - Soal makin sulit seiring hari dan jumlah jawaban benar (8 tingkat).
+    /// - Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat). Setiap soal hanya satu operasi,
+    ///   paling sulit sampai perkalian dan pembagian (tanpa operasi campuran atau kuadrat).
     /// - Benar: aksi dijalankan. Salah: nyawa tidak bertambah, muncul REFRESH (soal baru) dan EXIT (akhiri permainan).
     /// - Selama kuis terbuka, waktu game berhenti. Tombol 1-4 memilih jawaban, R = refresh,
     ///   Esc = batal (hanya untuk upgrade).
@@ -20,7 +21,7 @@ namespace FarmGuard
     /// </summary>
     public class MathQuiz : MonoBehaviour
     {
-        public const int MaxLevel = 8;
+        public const int MaxLevel = 7;
 
         public GameObject overlay;
         public TMP_Text titleLabel;
@@ -141,31 +142,23 @@ namespace FarmGuard
                 }
                 case 6:
                 {
-                    int a = R(2, 9), b = R(2, 9), c = R(2, 20);
-                    if (Coin())
-                        return ($"{a} × {b} + {c}", a * b + c);
-                    c = Mathf.Min(c, a * b - 1);
-                    return ($"{a} × {b} - {c}", a * b - c);
-                }
-                case 7:
-                {
                     if (Coin())
                     {
-                        int a = R(11, 29), b = R(3, 9);
+                        int a = R(6, 12), b = R(6, 12);
                         return ($"{a} × {b}", a * b);
                     }
-                    int q = R(5, 15), dv = R(3, 12);
+                    int q = R(3, 12), dv = R(3, 12);
                     return ($"{q * dv} ÷ {dv}", q);
                 }
                 default:
                 {
                     if (Coin())
                     {
-                        int a = R(2, 15), b = R(2, 15), c = R(2, 9);
-                        return ($"({a} + {b}) × {c}", (a + b) * c);
+                        int a = R(11, 25), b = R(3, 9);
+                        return ($"{a} × {b}", a * b);
                     }
-                    int s = R(5, 15), m = R(1, Mathf.Min(30, s * s - 1));
-                    return ($"{s}² - {m}", s * s - m);
+                    int q = R(5, 15), dv = R(3, 12);
+                    return ($"{q * dv} ÷ {dv}", q);
                 }
             }
         }

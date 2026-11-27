@@ -125,11 +125,14 @@ MonoBehaviour:
   attackTimer: {fileID: 7062183684683340293}
   itemDropPrefab: {fileID: 3083280843022039623, guid: f55f6de4c1047994f809b411f36388a9, type: 3}
   footOffsetPx: 3.5
+  armored: 1
   baseSpeed: 60
-  baseDamage: 15
-  baseHp: 100
-  baseDefense: 10
-  dayCycle: 1
+  attackRangePx: 45
+  attackCooldown: 1.8
+  attackWindup: 0.35
+  hpByTier: 78000000b4000000
+  damageByTier: 080000000c000000
+  defenseByTier: 0300000005000000
   attackArea:
     centerPx: {x: 26.5, y: -35.5}
     sizePx: {x: 75, y: 63}
@@ -147,7 +150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FarmGuard.GodotTimer
   waitTime: 1
-  oneShot: 0
+  oneShot: 1
   autostart: 0
 --- !u!1 &6031904374683442792
 GameObject:
@@ -256,7 +259,7 @@ MonoBehaviour:
   clips:
   - name: attack
     fps: 6
-    loop: 1
+    loop: 0
     frames:
     - {fileID: -5415249881722640414, guid: 45e33090fd15bae4da19e6dbfe64edb9, type: 3}
     - {fileID: 1495648979586659126, guid: 45e33090fd15bae4da19e6dbfe64edb9, type: 3}

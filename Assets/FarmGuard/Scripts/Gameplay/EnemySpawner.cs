@@ -3,8 +3,11 @@ using UnityEngine;
 namespace FarmGuard
 {
     /// <summary>
-    /// Port dari EnemySpawners.gd: selama waktu perang (siang) memunculkan prajurit atau elite
-    /// setiap 3 detik, maksimal 5 per hari; boss sekali di setiap hari kelipatan 7.
+    /// Port dari EnemySpawners.gd, diubah menjadi per LEVEL (sama dengan versi web):
+    /// - Level n berisi 3 + (n - 1) prajurit/elite acak (maksimal 12), muncul tiap 3 detik.
+    /// - Level 5 dan 10 ditambah satu boss.
+    /// - Setelah semua musuh level itu muncul dan dikalahkan, GameManager.LevelCleared() dipanggil.
+    ///   Level berikutnya dimulai lewat StartLevel() setelah teks "DAY n" selesai.
     /// </summary>
     public class EnemySpawner : MonoBehaviour
     {
@@ -12,40 +15,71 @@ namespace FarmGuard
         public GameObject enemy2Prefab;
         public GameObject enemy3Prefab;
         public float spawnInterval = 3f;
-        public int maxSpawnPerWave = 5;
         public Transform[] spawnPositions;
         [Tooltip("Tempat musuh baru diletakkan (node Main di game asli).")]
         public Transform enemyParent;
 
-        bool _enemy3SpawnedToday;
-        int _currentSpawnCount;
+        public const int BaseEnemies = 3;
+        public const int MaxEnemies = 12;
+        public const int BossEvery = 5;
+
+        int _spawnCount;
         float _spawnTimer;
+        bool _bossSpawned;
+
+        /// <summary>True selama menunggu StartLevel() (awal permainan dan saat pergantian hari).</summary>
+        public bool LevelDone { get; private set; } = true;
+
+        public static int EnemiesForLevel(int level) => Mathf.Min(BaseEnemies + level - 1, MaxEnemies);
+        public bool HasBoss(int level) => level % BossEvery == 0;
+        public int TotalForLevel(int level) => EnemiesForLevel(level) + (HasBoss(level) ? 1 : 0);
+
+        static int Level => GameManager.Instance != null ? GameManager.Instance.DayCount : 1;
+
+        /// <summary>Musuh yang masih harus dikalahkan di level ini (belum muncul + masih hidup).</summary>
+        public int EnemiesLeft()
+        {
+            var notSpawned = EnemiesForLevel(Level) - _spawnCount;
+            if (HasBoss(Level) && !_bossSpawned)
+                notSpawned += 1;
+            return Mathf.Max(notSpawned, 0) + FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length;
+        }
+
+        /// <summary>Bagian level yang sudah selesai (untuk progress bar).</summary>
+        public float LevelFraction()
+        {
+            var total = TotalForLevel(Level);
+            return total > 0 ? 1f - (float)EnemiesLeft() / total : 1f;
+        }
+
+        public void StartLevel()
+        {
+            _spawnCount = 0;
+            _spawnTimer = 0f;
+            _bossSpawned = false;
+            LevelDone = false;
+        }
 
         void Update()
         {
-            var main = GameManager.Instance;
-            if (main == null)
+            if (LevelDone || GameManager.Instance == null)
                 return;
-            if (main.IsDaytime)
+            _spawnTimer -= Time.deltaTime;
+            if (_spawnTimer <= 0f && _spawnCount < EnemiesForLevel(Level))
             {
-                _spawnTimer -= Time.deltaTime;
-                if (_spawnTimer <= 0f && _currentSpawnCount < maxSpawnPerWave)
-                {
-                    SpawnEnemy();
-                    _spawnTimer = spawnInterval;
-                    _currentSpawnCount += 1;
-                }
-                if (main.DayCount % 7 == 0 && !_enemy3SpawnedToday)
-                {
-                    Spawn(enemy3Prefab);
-                    _enemy3SpawnedToday = true;
-                }
+                SpawnEnemy();
+                _spawnTimer = spawnInterval;
+                _spawnCount += 1;
             }
-            else
+            if (HasBoss(Level) && !_bossSpawned)
             {
-                _currentSpawnCount = 0;
-                _spawnTimer = 0f;
-                _enemy3SpawnedToday = false;
+                Spawn(enemy3Prefab);
+                _bossSpawned = true;
+            }
+            if (EnemiesLeft() == 0)
+            {
+                LevelDone = true;
+                GameManager.Instance.LevelCleared();
             }
         }
 

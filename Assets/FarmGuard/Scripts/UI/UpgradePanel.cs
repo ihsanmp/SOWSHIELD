@@ -24,7 +24,7 @@ namespace FarmGuard
         public TMP_Text[] costLabels = new TMP_Text[3];
         public TMP_Text infoLabel;
 
-        const int BaseAtk = 10, BaseHp = 30, BaseArmor = 5;
+        const int BaseAtk = 10, BaseHp = 50, BaseArmor = 5; // BaseHp = HP awal pemain (asli 30)
         const int MaxAtk = 100, MaxHp = 100, MaxArmor = 10;
         const int AtkUpValue = 1, HpUpValue = 1, ArmorUpValue = 1;
 

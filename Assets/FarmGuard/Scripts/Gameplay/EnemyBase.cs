@@ -14,6 +14,8 @@ namespace FarmGuard
         public GameObject itemDropPrefab;
         [Tooltip("Gambar diturunkan sekian piksel supaya kaki menapak rumput (musuh tidak punya gravitasi dan muncul di y=580).")]
         public float footOffsetPx;
+        [Tooltip("Berbaju zirah (ksatria elite, boss): pukulan berbunyi dentang logam, bukan sayatan.")]
+        public bool armored;
 
         protected Rigidbody2D Body;
         protected Player Player;

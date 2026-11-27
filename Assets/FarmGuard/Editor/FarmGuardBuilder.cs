@@ -159,6 +159,8 @@ namespace FarmGuard.EditorTools
                     settings.spriteBorder = new Vector4(12, 12, 12, 12);
                 else if (rel.StartsWith("UI/button_brown"))
                     settings.spriteBorder = new Vector4(10, 10, 10, 10);
+                else if (rel == "UI/bingkai.png")
+                    settings.spriteBorder = new Vector4(3, 3, 3, 3);
                 else if (rel.StartsWith("UI/slider_track") || rel.StartsWith("UI/slider_fill"))
                     settings.spriteBorder = new Vector4(4, 3, 4, 3);
 
@@ -409,6 +411,7 @@ namespace FarmGuard.EditorTools
             enemy.baseDamage = 5;
             enemy.patrolAnimation = "run";
             enemy.isElite = true;
+            enemy.armored = true; // ksatria berzirah penuh: pukulan berbunyi dentang logam
             enemy.attackArea = new AreaBox { centerPx = new Vector2(17f, -23.875f), sizePx = new Vector2(86f, 48.25f) };
             return SavePrefab(root, "Enemy2");
         }
@@ -420,13 +423,14 @@ namespace FarmGuard.EditorTools
             var atk = Enumerable.Range(0, 5).Select(i => SubSprite("MiniBoss1/AtkNoBG1.png", i)).ToArray();
             var run = Enumerable.Range(0, 4).Select(i => SubSprite("MiniBoss1/JalanNoBG1.png", i)).ToArray();
             var sr = SpriteNode(root.transform, "AnimatedSprite2D", 27f, -33f, 0.205f, 0.198f, null, OrderEnemy);
-            var anim = Animate(sr, "run", false, false, Clip("attack", 6f, true, atk), Clip("run", 5f, true, run));
+            var anim = Animate(sr, "run", false, false, Clip("attack", 6f, false, atk), Clip("run", 5f, true, run));
             var boss = root.AddComponent<BossEnemy>();
             boss.animatedSprite = anim;
-            // Timer bawaan Godot: 1 detik, berulang, tidak autostart.
-            boss.attackTimer = Timer(root, 1f, false, false);
+            // Jeda serangan diatur BossEnemy sendiri (timer asli berulang membuat boss hanya menyerang sekali).
+            boss.attackTimer = Timer(root, 1f, true, false);
             boss.itemDropPrefab = coin;
             boss.footOffsetPx = 3.5f; // kaki boss digambar di y~581 saat berjalan, rumput di y=584
+            boss.armored = true; // boss berzirah: pukulan berbunyi dentang logam
             return SavePrefab(root, "Enemy3");
         }
 
@@ -717,6 +721,73 @@ namespace FarmGuard.EditorTools
             return SaveScene(scene, SceneNames.Settings);
         }
 
+        /// <summary>Progress bar 10 level di tengah atas (lihat LevelBar).</summary>
+        static LevelBar BuildLevelBar(Transform hud)
+        {
+            const int segments = 10;
+            const float segW = 38f, segH = 14f, gap = 3f, barY = 22f;
+            var width = segments * segW + (segments - 1) * gap;
+            var root = RectAt(hud, "LevelBar", (Px.ScreenW - width) / 2f, 2f, width, 64f);
+            var bar = root.gameObject.AddComponent<LevelBar>();
+            var border = new Color32(0x3a, 0x1a, 0x08, 0xff);
+            var bossRed = new Color32(0xd8, 0x43, 0x2f, 0xff);
+            var gold = new Color32(0xff, 0xd2, 0x57, 0xff);
+            var boss = SubSprite("MiniBoss1/JalanNoBG1.png", 0);
+            var fills = new RectTransform[segments];
+            for (var i = 0; i < segments; i++)
+            {
+                var x = i * (segW + gap);
+                var isBoss = (i + 1) % EnemySpawner.BossEvery == 0;
+                ImageAt(root, $"Frame{i + 1}", null, x - 2f, barY - 2f, segW + 4f, segH + 4f, isBoss ? bossRed : border);
+                ImageAt(root, $"Empty{i + 1}", null, x, barY, segW, segH, new Color(0f, 0f, 0f, 0.75f));
+                fills[i] = ImageAt(root, $"Fill{i + 1}", null, x, barY, 0f, segH, gold).rectTransform;
+                if (isBoss)
+                {
+                    var cx = x + segW / 2f;
+                    ImageAt(root, $"BossRing{i + 1}", S("UI/lingkaran.png"), cx - 12f, barY - 18f, 24f, 24f, bossRed);
+                    ImageAt(root, $"BossBack{i + 1}", S("UI/lingkaran.png"), cx - 10f, barY - 16f, 20f, 20f, Body);
+                    ImageAt(root, $"BossIcon{i + 1}", boss, cx - 7.5f, barY - 16f, 15f, 20f);
+                }
+            }
+            bar.fills = fills;
+            bar.segmentWidth = segW;
+            bar.segmentStep = segW + gap;
+            bar.highlight = ImageAt(root, "Current", S("UI/bingkai.png"), -3f, barY - 3f, segW + 6f, segH + 6f).rectTransform;
+            bar.info = TextAt(root, "Info", "LEVEL 1 / 10", 0f, 40f, width, 22f, 14f, Body, TextAlignmentOptions.Center);
+            bar.info.GetComponent<TextOutline>().outlineWidth = 0.3f;
+            return bar;
+        }
+
+        /// <summary>Bar HP boss di bawah progress bar level (lihat BossHpBar).</summary>
+        static void BuildBossHpBar(Transform hud)
+        {
+            const float barW = 300f, boxW = barW + 70f;
+            var root = RectAt(hud, "BossHpBar", (Px.ScreenW - boxW) / 2f, 68f, boxW, 24f);
+            var bar = root.gameObject.AddComponent<BossHpBar>();
+            var panel = ImageAt(root, "Panel", null, 0f, 0f, boxW, 24f, new Color(0f, 0f, 0f, 0.6f));
+            TextAt(panel.transform, "Title", "BOSS", 6f, 0f, 56f, 24f, 14f, new Color32(0xff, 0x7a, 0x6b, 0xff), TextAlignmentOptions.MidlineLeft)
+                .GetComponent<TextOutline>().outlineWidth = 0.3f;
+            var back = ImageAt(panel.transform, "Back", null, 62f, 5f, barW, 14f, new Color32(0x3a, 0x1a, 0x08, 0xff));
+            bar.fill = ImageAt(back.transform, "Fill", null, 0f, 0f, barW, 14f, new Color32(0xd8, 0x43, 0x2f, 0xff)).rectTransform;
+            bar.valueLabel = TextAt(back.transform, "Value", "", 0f, 0f, barW, 14f, 11f, Body, TextAlignmentOptions.Center);
+            bar.width = barW;
+            bar.panel = panel.gameObject;
+        }
+
+        /// <summary>Layar VICTORY setelah level 10 (RESTART / MAIN MENU).</summary>
+        static void BuildVictory(Transform hud, GameManager gm)
+        {
+            var panel = ImageAt(hud, "Victory", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim));
+            panel.raycastTarget = true;
+            TextAt(panel.transform, "Title", "VICTORY!", 0f, 120f, Px.ScreenW, 100f, 84f, Yellow, TextAlignmentOptions.Center)
+                .GetComponent<TextOutline>().outlineWidth = 0.25f;
+            gm.victoryStats = TextAt(panel.transform, "Stats", "", 0f, 220f, Px.ScreenW, 70f, 24f, Body, TextAlignmentOptions.Center);
+            gm.victoryRestart = IconButton(panel.transform, "Restart", S("game over/ui game over r1.png"), 476f, 330f, 200f, 88f, 0.4f, 0.4f);
+            gm.victoryMenu = IconButton(panel.transform, "MainMenu", S("game over/ui game over 2 r1.png"), 476f, 420f, 200f, 89.2f, 0.4f, 0.4f);
+            gm.victoryPanel = panel.gameObject;
+            panel.gameObject.SetActive(false);
+        }
+
         static MathQuiz BuildMathQuiz(Transform hud)
         {
             var overlay = ImageAt(hud, "MathQuiz", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim + 0.02f));
@@ -844,8 +915,10 @@ namespace FarmGuard.EditorTools
             var hearts = Go("HpBar", player.transform).AddComponent<HeartBar>();
             hearts.heartFull = S("Health bar/Hp full.png");
             hearts.heartEmpty = S("Health bar/Hp empty.png");
-            hearts.hearts = Enumerable.Range(0, 3)
-                .Select(i => SpriteNode(hearts.transform, "Heart" + i, -11f + 0.1f * (i * 75f + 35.5f), -32.5f, 0.1f, 0.1f, hearts.heartFull, OrderHearts))
+            // 5 hati (50 HP, asli 3 hati / 30 HP), digeser 7,5 px ke kiri supaya tetap di tengah kepala pemain.
+            hearts.maxHp = 50;
+            hearts.hearts = Enumerable.Range(0, 5)
+                .Select(i => SpriteNode(hearts.transform, "Heart" + i, -18.5f + 0.1f * (i * 75f + 35.5f), -32.5f, 0.1f, 0.1f, hearts.heartFull, OrderHearts))
                 .ToArray();
             var p = player.AddComponent<Player>();
             p.sprite = panim;
@@ -855,6 +928,7 @@ namespace FarmGuard.EditorTools
             p.sfxSource.playOnAwake = false;
             p.swingClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_ayun.wav");
             p.hitClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena.wav");
+            p.hitFleshClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_daging.wav");
             p.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_sakit.wav");
 
             // Spawner
@@ -879,8 +953,18 @@ namespace FarmGuard.EditorTools
             var kill = TextAt(hud, "KillScore", "0", 56f, 21f, 51f, 23f, 16f, Color.white);
             ImageAt(hud, "CoinIcon", S("Coin/c1.png"), 10f, 60f, 25f, 25f);
             var score = TextAt(hud, "ScoreLabel", "0", 42f, 54f, 114f, 33f, 16f, Color.white, TextAlignmentOptions.MidlineLeft);
-            ImageAt(hud, "DayLogo", S("MiniBoss1/sunnobg.png"), -5f, 78f, 54f, 51f);
-            var day = TextAt(hud, "DayCounts", "1", 43f, 92f, 40f, 23f, 16f, Color.white);
+            // Ikon matahari + angka hari diganti progress bar 10 level di tengah atas.
+            var levelBar = BuildLevelBar(hud);
+            BuildBossHpBar(hud);
+            // Layar gelap + teks besar "DAY n" saat ganti hari (di bawah menu pause dan kuis).
+            var dayFade = ImageAt(hud, "DayFade", null, 0f, 0f, Px.ScreenW, Px.ScreenH, Color.black);
+            var dayGroup = dayFade.gameObject.AddComponent<CanvasGroup>();
+            dayGroup.alpha = 0f;
+            dayGroup.blocksRaycasts = false;
+            var dayTitle = TextAt(dayFade.transform, "Title", "DAY 1", 0f, 220f, Px.ScreenW, 110f, 96f, Yellow, TextAlignmentOptions.Center);
+            dayTitle.GetComponent<TextOutline>().outlineWidth = 0.25f;
+            var daySub = TextAt(dayFade.transform, "Subtitle", "LEVEL 1 / 10", 0f, 330f, Px.ScreenW, 40f, 26f, Body, TextAlignmentOptions.Center);
+            dayFade.gameObject.SetActive(false);
 
             // Popup setting dalam game
             var popup = ImageAt(hud, "SettingPopUp", null, 395f, 94f, 370f, 299f, PanelDark);
@@ -941,6 +1025,8 @@ namespace FarmGuard.EditorTools
             // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE, RESTART, SETTINGS, EXIT.
             var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 9f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
             var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim));
+            // Lapisan "DAY n" menutupi HUD lain, tapi tetap di bawah menu pause.
+            dayFade.transform.SetSiblingIndex(overlay.transform.GetSiblingIndex());
             overlay.raycastTarget = true;
             TextAt(overlay.transform, "Title", "PAUSED", 0f, 118f, Px.ScreenW, 70f, 56f, Yellow, TextAlignmentOptions.Center)
                 .GetComponent<TextOutline>().outlineWidth = 0.3f;
@@ -980,7 +1066,12 @@ namespace FarmGuard.EditorTools
             var gm = main.gameObject.AddComponent<GameManager>();
             gm.player = p;
             gm.globalLight = light;
-            gm.dayLabel = day;
+            gm.spawner = spawner;
+            gm.levelBar = levelBar;
+            gm.dayFade = dayGroup;
+            gm.dayTitle = dayTitle;
+            gm.daySubtitle = daySub;
+            BuildVictory(hud, gm);
             gm.killCountLabel = kill;
             gm.scoreLabel = score;
             gm.quiz = quiz;

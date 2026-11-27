@@ -15,7 +15,7 @@ namespace FarmGuard
         public int gravity = 1000;
         public int jumpForce = -400;
         public int atk = 10;
-        public int maxHp = 30;
+        public int maxHp = 50; // asli 30 (3 hati); 5 hati supaya tidak mudah mati
         public int armor = 5;
 
         [Header("Referensi")]
@@ -29,6 +29,8 @@ namespace FarmGuard
         public AudioSource sfxSource;
         public AudioClip swingClip;
         public AudioClip hitClip;
+        [Tooltip("Kena musuh tanpa zirah (prajurit biasa).")]
+        public AudioClip hitFleshClip;
         public AudioClip hurtClip;
 
         public int CurrentHp { get; private set; }
@@ -149,7 +151,8 @@ namespace FarmGuard
         {
             if (sprite.Animation != "attack")
                 return;
-            var hitAny = false;
+            var hitArmor = false;
+            var hitFlesh = false;
             foreach (var body in attackArea.OverlappingBodies(transform, _body))
             {
                 var enemy = body.GetComponent<EnemyBase>();
@@ -157,11 +160,16 @@ namespace FarmGuard
                 {
                     Debug.Log("Serang musuh (polling): " + enemy.name);
                     enemy.TakeDamage(atk);
-                    hitAny = true;
+                    if (enemy.armored)
+                        hitArmor = true;
+                    else
+                        hitFlesh = true;
                 }
             }
-            if (hitAny)
+            if (hitArmor)
                 PlaySfx(hitClip, 0.63f);
+            if (hitFlesh)
+                PlaySfx(hitFleshClip, 0.7f);
             attackArea.Monitoring = false;
             sprite.Play("idle");
         }

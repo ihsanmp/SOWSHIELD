@@ -68,7 +68,7 @@ namespace FarmGuard
             }
 
             // Kuis matematika sedang terbuka: biarkan kuis yang menangani tombol.
-            if (MathQuiz.BlocksInput)
+            if (MathQuiz.BlocksInput || GameManager.GameEnded)
                 return;
             if (GameInput.PausePressed)
             {
