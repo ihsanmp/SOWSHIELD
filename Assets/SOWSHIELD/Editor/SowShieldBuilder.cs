@@ -1032,15 +1032,15 @@ namespace SowShield.EditorTools
                 .GetComponent<TextOutline>().outlineWidth = 0.3f;
             // Lebar 180, atas ke bawah; hanya CONTINUE yang terang (continue_terang.png = Continue3 x1,4),
             // tombol lain diredupkan ke kecerahan yang sama (~80).
-            const float menuW = 180f, menuX = (Px.ScreenW - menuW) / 2f;
-            var menuY = 200f;
+            // Semua tombol seukuran CONTINUE (gambar 500x184): gambar lain yang lebih tinggi sedikit dipipihkan.
+            const float menuW = 180f, menuH = menuW * 184f / 500f, menuX = (Px.ScreenW - menuW) / 2f;
+            var menuY = 205f;
             Button MenuButton(string name, string sprite, float texW, float texH, float dim)
             {
-                var k = menuW / texW;
-                var b = IconButton(overlay.transform, name, S(sprite), menuX, menuY, menuW, texH * k, k, k);
+                var b = IconButton(overlay.transform, name, S(sprite), menuX, menuY, menuW, menuH, menuW / texW, menuH / texH);
                 if (dim < 1f)
                     Dim(b, dim);
-                menuY += texH * k + 10f;
+                menuY += menuH + 10f;
                 return b;
             }
             var cont = MenuButton("Continue", "UI/continue_terang.png", 500f, 184f, 1f);
