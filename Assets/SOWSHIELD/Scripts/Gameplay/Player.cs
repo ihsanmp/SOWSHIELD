@@ -25,7 +25,7 @@ namespace SowShield
         [Tooltip("AttackArea: kotak di sekitar pemain (tidak ikut berbalik arah).")]
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(1.5f, -4f), sizePx = new Vector2(77.01f, 53.98f) };
 
-        [Header("Efek suara (Audio/sfx_*.wav, dibuat dengan alat/buat_sfx.py)")]
+        [Header("Efek suara (Audio/sfx_*.wav: ayunan dan kena dari Kenney CC0, sakit sintesis)")]
         public AudioSource sfxSource;
         public AudioClip swingClip;
         public AudioClip hitClip;
