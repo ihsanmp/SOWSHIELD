@@ -259,10 +259,13 @@ MonoBehaviour:
   dropChance: 30
   baseHp: 20
   baseDamage: 5
-  hpPerLevel: 5
+  hpPerLevel: 3
   baseArmor: 0
   patrolAnimation: run
   isElite: 1
+  engageRange: 90
+  baseAttackRange: 30
+  baseHitInterval: 1.5
   attackArea:
     centerPx: {x: 17, y: -23.875}
     sizePx: {x: 86, y: 48.25}

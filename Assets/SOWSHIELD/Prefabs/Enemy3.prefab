@@ -130,13 +130,15 @@ MonoBehaviour:
   attackRangePx: 45
   attackCooldown: 1.8
   attackWindup: 0.35
-  hpByTier: 78000000c8000000
-  damageByTier: 080000000d000000
-  defenseByTier: 0300000005000000
+  hpByTier: 78000000aa000000
+  damageByTier: 080000000b000000
+  defenseByTier: 0300000004000000
   attackArea:
     centerPx: {x: 26.5, y: -35.5}
     sizePx: {x: 75, y: 63}
     monitoring: 1
+  engageRange: 90
+  baseAttackRange: 30
 --- !u!114 &7062183684683340293
 MonoBehaviour:
   m_ObjectHideFlags: 0

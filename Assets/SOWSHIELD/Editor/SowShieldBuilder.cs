@@ -387,7 +387,7 @@ namespace SowShield.EditorTools
             enemy.itemDropPrefab = coin;
             enemy.baseHp = 15;
             enemy.baseDamage = 3;
-            enemy.hpPerLevel = 4;
+            enemy.hpPerLevel = 2;
             enemy.patrolAnimation = "idle";
             enemy.isElite = false;
             enemy.footOffsetPx = 4.6f; // kaki prajurit digambar di y~579,4, rumput di y=584
@@ -410,7 +410,7 @@ namespace SowShield.EditorTools
             enemy.itemDropPrefab = coin;
             enemy.baseHp = 20;
             enemy.baseDamage = 5;
-            enemy.hpPerLevel = 5;
+            enemy.hpPerLevel = 3;
             enemy.patrolAnimation = "run";
             enemy.isElite = true;
             enemy.armored = true; // ksatria berzirah penuh: pukulan berbunyi dentang logam
@@ -815,6 +815,38 @@ namespace SowShield.EditorTools
             bar.panel = panel.gameObject;
         }
 
+        /// <summary>
+        /// Kandang ayam sebagai base (lihat FarmBase): bar "BASE" di atas kandang (posisi sama dengan
+        /// modifikasi/farm_base.gd di web) dan layar "THE FARM HAS FALLEN!" saat HP kandang habis.
+        /// </summary>
+        static void BuildFarmBase(Transform hud, SpriteRenderer coop, SpriteRenderer chicken, Player player)
+        {
+            var farm = coop.gameObject.AddComponent<FarmBase>();
+            farm.coopRenderer = coop;
+            farm.chickenRenderer = chicken;
+            farm.sfxSource = coop.gameObject.AddComponent<AudioSource>();
+            farm.sfxSource.playOnAwake = false;
+            farm.hitClip = player.hitFleshClip;
+
+            const float barW = 72f;
+            var box = ImageAt(hud, "BaseHpBar", null, 4f, 438f, barW + 48f, 20f, new Color(0f, 0f, 0f, 0.6f));
+            TextAt(box.transform, "Title", "BASE", 5f, 0f, 40f, 20f, 12f, Yellow, TextAlignmentOptions.MidlineLeft)
+                .GetComponent<TextOutline>().outlineWidth = 0.3f;
+            var back = ImageAt(box.transform, "Back", null, 43f, 4f, barW, 12f, new Color32(0x3a, 0x1a, 0x08, 0xff));
+            var fill = ImageAt(back.transform, "Fill", null, 0f, 0f, barW, 12f, new Color32(0x6f, 0xbf, 0x3f, 0xff));
+            farm.fill = fill.rectTransform;
+            farm.fillImage = fill;
+            farm.valueLabel = TextAt(back.transform, "Value", "100 / 100", 0f, 0f, barW, 12f, 10f, Body, TextAlignmentOptions.Center);
+            farm.barWidth = barW;
+
+            var fallen = ImageAt(hud, "FarmFallen", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0.25f, 0f, 0f, 0.55f));
+            fallen.raycastTarget = true;
+            TextAt(fallen.transform, "Title", "THE FARM HAS FALLEN!", 0f, 240f, Px.ScreenW, 120f, 64f,
+                new Color32(0xff, 0x7a, 0x6b, 0xff), TextAlignmentOptions.Center).GetComponent<TextOutline>().outlineWidth = 0.25f;
+            farm.fallenPanel = fallen.gameObject;
+            fallen.gameObject.SetActive(false);
+        }
+
         /// <summary>Layar VICTORY setelah level 10 (RESTART / MAIN MENU).</summary>
         static void BuildVictory(Transform hud, GameManager gm)
         {
@@ -1109,6 +1141,7 @@ namespace SowShield.EditorTools
             gm.scoreLabel = score;
             gm.quiz = quiz;
             gm.upgradePanel = upPanel.gameObject;
+            BuildFarmBase(hud, coop, chicken, p);
             main.gameObject.AddComponent<BridgeSag>();
 
             EventSystemObject();

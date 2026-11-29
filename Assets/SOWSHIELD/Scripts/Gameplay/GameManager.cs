@@ -57,6 +57,7 @@ namespace SowShield
         static readonly Color BossColor = new Color32(0xff, 0x7a, 0x6b, 0xff);
 
         public int DayCount { get; private set; } = 1;
+        bool _won;
         public bool IsDaytime => true;
         public int Coin { get; set; }
         public int KillCount { get; private set; }
@@ -96,7 +97,8 @@ namespace SowShield
         {
             if (levelBar == null || spawner == null)
                 return;
-            if (GameEnded)
+            // Hanya kemenangan yang menampilkan bar penuh "Cleared!"; kalah karena kandang hancur tidak.
+            if (_won)
                 levelBar.SetProgress(MaxLevel, 1f, 0, true);
             else if (spawner.LevelDone)
                 levelBar.SetProgress(DayCount, 0f, spawner.TotalForLevel(DayCount));
@@ -177,9 +179,19 @@ namespace SowShield
                 yield return null;
         }
 
+        /// <summary>Permainan berhenti tanpa menang (kandang hancur, lihat FarmBase); menu pause tidak bisa melanjutkan.</summary>
+        public void EndGame()
+        {
+            GameEnded = true;
+            if (upgradePanel)
+                upgradePanel.SetActive(false);
+            Time.timeScale = 0f;
+        }
+
         void ShowVictory()
         {
             GameEnded = true;
+            _won = true;
             if (upgradePanel)
                 upgradePanel.SetActive(false);
             if (victoryStats)

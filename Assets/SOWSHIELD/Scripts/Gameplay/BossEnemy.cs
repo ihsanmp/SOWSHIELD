@@ -20,12 +20,18 @@ namespace SowShield
         public float attackCooldown = 1.8f;
         [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
         public float attackWindup = 0.35f;
-        public int[] hpByTier = { 120, 200 };
-        public int[] damageByTier = { 8, 13 };
-        public int[] defenseByTier = { 3, 5 };
+        public int[] hpByTier = { 120, 170 };
+        public int[] damageByTier = { 8, 11 };
+        public int[] defenseByTier = { 3, 4 };
 
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(26.5f, -35.5f), sizePx = new Vector2(75f, 63f) };
 
+        [Tooltip("Pemain sedekat ini (piksel, horizontal) dilawan; selebihnya boss berjalan ke kandang.")]
+        public float engageRange = 90f;
+        [Tooltip("Jarak tengah badan ke sisi kanan kandang untuk mulai memukul kandang (piksel).")]
+        public float baseAttackRange = 30f;
+
+        bool _hitBase;
         int _speed;
         int _damage;
         int _maxHp;
@@ -75,28 +81,45 @@ namespace SowShield
                     LandHit();
             }
 
-            if (Player != null)
+            // Sama dengan prajurit: menuju kandang, melawan pemain yang dekat, memukul kandang bila sampai.
+            var farm = FarmBase.Instance;
+            var dxPx = Player != null ? (BodyX(Player) - BodyX(this)) * Px.PerUnit : float.PositiveInfinity;
+            if (Player != null && Mathf.Abs(dxPx) <= engageRange)
             {
-                var dxPx = (BodyX(Player) - BodyX(this)) * Px.PerUnit;
-                if (Mathf.Abs(dxPx) <= 1000f)
+                var moveDir = Mathf.Sign(dxPx);
+                var velocity = moveDir * _speed;
+                animatedSprite.FlipH = moveDir < 0f;
+                if (Mathf.Abs(dxPx) <= attackRangePx)
                 {
-                    var moveDir = Mathf.Sign(dxPx);
-                    var velocity = moveDir * _speed;
-                    animatedSprite.FlipH = moveDir < 0f;
-                    if (Mathf.Abs(dxPx) <= attackRangePx)
+                    velocity = 0f;
+                    AttackPlayer();
+                }
+                else if (_attackAnimLeft <= 0f)
+                {
+                    animatedSprite.Play("run");
+                }
+                MoveHorizontal(velocity);
+            }
+            else if (farm != null && !farm.Destroyed)
+            {
+                animatedSprite.FlipH = true;
+                if ((BodyX(this) - farm.FrontX) * Px.PerUnit <= baseAttackRange)
+                {
+                    if (_cooldown <= 0f)
                     {
-                        velocity = 0f;
                         AttackPlayer();
+                        _hitBase = true;
                     }
-                    else if (_attackAnimLeft <= 0f)
+                    else
                     {
-                        animatedSprite.Play("run");
+                        Stand();
                     }
-                    MoveHorizontal(velocity);
                 }
                 else
                 {
-                    Stand();
+                    if (_attackAnimLeft <= 0f)
+                        animatedSprite.Play("run");
+                    MoveHorizontal(-_speed);
                 }
             }
             else
@@ -124,6 +147,7 @@ namespace SowShield
             }
             animatedSprite.Play("attack");
             HasHitPlayer = false;
+            _hitBase = false;
             _cooldown = attackCooldown;
             _windup = attackWindup;
             _attackAnimLeft = 5f / 6f; // 5 frame pada 6 fps
@@ -131,6 +155,13 @@ namespace SowShield
 
         void LandHit()
         {
+            if (_hitBase)
+            {
+                _hitBase = false;
+                if (FarmBase.Instance != null)
+                    FarmBase.Instance.TakeDamage(_damage);
+                return;
+            }
             if (HasHitPlayer || Player == null)
                 return;
             var playerBody = Player.GetComponent<Rigidbody2D>();

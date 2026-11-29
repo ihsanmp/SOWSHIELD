@@ -47,7 +47,7 @@ namespace SowShield
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
             "•  Soldiers and tougher elites attack each day and get stronger every level (DIFFICULTY in Settings).\n" +
             "•  On day 5 and day 10 a <b>boss</b> joins the battle (marked on the top bar). It hits hard but drops 2 coins.\n" +
-            "•  If your HP reaches 0 it's game over — choose Restart or go back to the menu.\n\n" +
+            "•  Enemies march to your chicken coop (BASE bar). If the coop or your HP drops to 0, it's game over.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
             "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Prices rise over time.\n" +
