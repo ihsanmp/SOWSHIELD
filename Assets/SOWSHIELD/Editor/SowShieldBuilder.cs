@@ -387,6 +387,7 @@ namespace SowShield.EditorTools
             enemy.itemDropPrefab = coin;
             enemy.baseHp = 15;
             enemy.baseDamage = 3;
+            enemy.hpPerLevel = 4;
             enemy.patrolAnimation = "idle";
             enemy.isElite = false;
             enemy.footOffsetPx = 4.6f; // kaki prajurit digambar di y~579,4, rumput di y=584
@@ -409,6 +410,7 @@ namespace SowShield.EditorTools
             enemy.itemDropPrefab = coin;
             enemy.baseHp = 20;
             enemy.baseDamage = 5;
+            enemy.hpPerLevel = 5;
             enemy.patrolAnimation = "run";
             enemy.isElite = true;
             enemy.armored = true; // ksatria berzirah penuh: pukulan berbunyi dentang logam
@@ -608,10 +610,51 @@ namespace SowShield.EditorTools
             return button;
         }
 
-        static Slider MusicSlider(Transform parent, float x, float y, float w, float h, out TextMeshProUGUI valueLabel)
+        /// <summary>Tinggi gambar settings_panel.png (lebar 500; dibuat alat/panel_settings.py di proyek web).</summary>
+        const float SettingsPanelImageH = 369f;
+
+        /// <summary>
+        /// Panel Settings: gambar settings_panel.png (judul SETTINGS asli, badan polos) dengan 4 baris:
+        /// MUSIC dan SOUND FX (slider), DIFFICULTY dan QUIZ (EASY/NORMAL/HARD). Ukuran dalam satuan
+        /// gambar 500 px dikali k = lebar / 500, sama dengan settings_ui.gd di web.
+        /// </summary>
+        static void BuildSettingsRows(Transform parent, float x, float y, float w, SettingsPanel panel)
+        {
+            var k = w / 500f;
+            ImageAt(parent, "Panel", S("settings/settings_panel.png"), x, y, w, w * SettingsPanelImageH / 500f);
+            float RowY(int i) => y + (120f + i * 54f) * k;
+            var rowH = 54f * k;
+            var ctrlX = x + 200f * k;
+            var ctrlW = 268f * k;
+            void Title(int i, string text) =>
+                TextAt(parent, "Label" + text.Replace(" ", ""), text, x + 34f * k, RowY(i), 160f * k, rowH, Mathf.Round(21f * k), Yellow,
+                    TextAlignmentOptions.MidlineLeft).GetComponent<TextOutline>().outlineWidth = 0.25f;
+            Button[] Choices(int i, string name, string[] labels)
+            {
+                const float gap = 6f;
+                var bw = (ctrlW - gap * (labels.Length - 1)) / labels.Length;
+                var bh = Mathf.Round(rowH * 0.68f);
+                return labels.Select((label, j) => BrownButton(parent, name + label, label, ctrlX + j * (bw + gap),
+                    RowY(i) + (rowH - bh) / 2f, bw, bh, Mathf.Max(12f, Mathf.Round(15f * k)))).ToArray();
+            }
+
+            Title(0, "MUSIC");
+            panel.musicSlider = MusicSlider(parent, ctrlX, RowY(0) + (rowH - 28f) / 2f, ctrlW, 28f, out var musicValue, "MusicSlider");
+            panel.musicValueLabel = musicValue;
+            Title(1, "SOUND FX");
+            panel.sfxSlider = MusicSlider(parent, ctrlX, RowY(1) + (rowH - 28f) / 2f, ctrlW, 28f, out var sfxValue, "SfxSlider");
+            panel.sfxValueLabel = sfxValue;
+            Title(2, "DIFFICULTY");
+            panel.difficultyButtons = Choices(2, "Difficulty", GameSettings.DifficultyNames);
+            Title(3, "QUIZ");
+            panel.quizButtons = Choices(3, "Quiz", GameSettings.QuizNames);
+        }
+
+        static Slider MusicSlider(Transform parent, float x, float y, float w, float h, out TextMeshProUGUI valueLabel,
+            string name = "MusicSlider")
         {
             const float labelW = 48f;
-            var rt = RectAt(parent, "MusicSlider", x, y, w - labelW - 6f, h);
+            var rt = RectAt(parent, name, x, y, w - labelW - 6f, h);
             var slider = rt.gameObject.AddComponent<Slider>();
 
             var track = Go("Track", rt).AddComponent<Image>();
@@ -653,7 +696,7 @@ namespace SowShield.EditorTools
             nav.mode = Navigation.Mode.None;
             slider.navigation = nav;
 
-            valueLabel = TextAt(parent, "MusicValue", "100%", x + w - labelW, y, labelW, h, 16, Yellow, TextAlignmentOptions.MidlineRight);
+            valueLabel = TextAt(parent, name + "Value", "100%", x + w - labelW, y, labelW, h, 16, Yellow, TextAlignmentOptions.MidlineRight);
             return slider;
         }
 
@@ -699,20 +742,18 @@ namespace SowShield.EditorTools
             settings.anchorMax = Vector2.one;
             settings.sizeDelta = Vector2.zero;
 
-            // Panel asli 437x298; baris BRIGHTNESS dipotong (tinggi 238.2), isi turun 29.9, tombol naik 29.9.
-            const float half = 29.9f;
-            ImageAt(settings, "Panel", S("settings/Setting UI1 tanpa brightness.png"), 359f, 158f + half, 437f, 238.2f);
-            var slider = MusicSlider(settings, 574f, 312.5f, 176.8f, 28f, out var value);
-            TextAt(settings, "OnProgress", "ON PROGRESS", 578f, 337f + half, 162.5f, 32.5f, 20.8f, Color.white, TextAlignmentOptions.Center);
-            var apply = IconButton(settings, "Apply", S("settings/Apply1.png"), 443f, 464f - half, 127f, 52.75f, 0.25f, 0.25f);
-            var back = IconButton(settings, "Back", S("settings/Back1.png"), 590f, 465f - half, 127f, 54f, 0.25f, 0.25f);
-            var howBtn = BrownButton(settings, "HowToPlay", "HOW TO PLAY", 443f, 500.85f, 274f, 46f, 24f);
+            // Panel baru (judul SETTINGS asli + 4 baris pengaturan), tombol di bawahnya; semuanya di tengah layar.
+            const float panelW = 437f, panelH = panelW * SettingsPanelImageH / 500f;
+            const float top = (Px.ScreenH - (panelH + 10f + 54f + 12f + 46f)) / 2f;
+            var panel = settings.gameObject.AddComponent<SettingsPanel>();
+            BuildSettingsRows(settings, 359f, top, panelW, panel);
+            var buttonsY = top + panelH + 10f;
+            var apply = IconButton(settings, "Apply", S("settings/Apply1.png"), 443f, buttonsY, 127f, 52.75f, 0.25f, 0.25f);
+            var back = IconButton(settings, "Back", S("settings/Back1.png"), 590f, buttonsY, 127f, 54f, 0.25f, 0.25f);
+            var howBtn = BrownButton(settings, "HowToPlay", "HOW TO PLAY", 443f, buttonsY + 66f, 274f, 46f, 24f);
             var how = BuildHowToPlay(ui);
 
-            var panel = settings.gameObject.AddComponent<SettingsPanel>();
             panel.mode = SettingsPanel.Mode.Lobby;
-            panel.musicSlider = slider;
-            panel.musicValueLabel = value;
             panel.applyButton = apply;
             panel.backButton = back;
             panel.howToPlayButton = howBtn;
@@ -967,19 +1008,16 @@ namespace SowShield.EditorTools
             dayFade.gameObject.SetActive(false);
 
             // Popup setting dalam game
-            var popup = ImageAt(hud, "SettingPopUp", null, 395f, 94f, 370f, 299f, PanelDark);
+            const float popW = 366f, popPanelH = popW * SettingsPanelImageH / 500f, popH = popPanelH + 52f;
+            var popup = ImageAt(hud, "SettingPopUp", null, 395f, (Px.ScreenH - popH) / 2f, 370f, popH, PanelDark);
             popup.raycastTarget = true;
-            const float ph = 25.4f;
-            ImageAt(popup.transform, "TextureRect", S("settings/Setting UI1 tanpa brightness.png"), 1f, 1f + ph, 366f, 202.2f);
-            var pslider = MusicSlider(popup.transform, 186f, 126.66f, 153.9f, 28f, out var pvalue);
-            TextAt(popup.transform, "Text1", "ON PROGGRES :)", 195f, 154f + ph, 148f, 25f, 16f, Color.white);
-            var papply = IconButton(popup.transform, "Apply", S("settings/Apply1.png"), 10f, 257f - ph, 101.6f, 42.2f, 0.2f, 0.2f);
-            var pback = IconButton(popup.transform, "Back", S("settings/Back1.png"), 133f, 257f - ph, 101.6f, 41.5f, 0.2f, 0.192f);
-            var pcont = IconButton(popup.transform, "Continue", S("settings/Continue3.png"), 247f, 257f - ph, 101.6f, 40.3f, 0.2f, 0.21f);
             var popupPanel = popup.gameObject.AddComponent<SettingsPanel>();
+            BuildSettingsRows(popup.transform, 1f, 1f, popW, popupPanel);
+            var pby = popPanelH + 6f;
+            var papply = IconButton(popup.transform, "Apply", S("settings/Apply1.png"), 10f, pby, 101.6f, 42.2f, 0.2f, 0.2f);
+            var pback = IconButton(popup.transform, "Back", S("settings/Back1.png"), 133f, pby, 101.6f, 41.5f, 0.2f, 0.192f);
+            var pcont = IconButton(popup.transform, "Continue", S("settings/Continue3.png"), 247f, pby, 101.6f, 40.3f, 0.2f, 0.21f);
             popupPanel.mode = SettingsPanel.Mode.InGame;
-            popupPanel.musicSlider = pslider;
-            popupPanel.musicValueLabel = pvalue;
             popupPanel.applyButton = papply;
             popupPanel.backButton = pback;
             popupPanel.continueButton = pcont;
@@ -1016,11 +1054,6 @@ namespace SowShield.EditorTools
             upAction.kind = MenuActions.Kind.ShowPanel;
             upAction.panel = upPanel.gameObject;
 
-            // Petunjuk kontrol yang memudar di awal permainan.
-            var hint = ImageAt(hud, "ControlsHint", null, 126f, 600f, 900f, 34f, new Color(0f, 0f, 0f, 0.5f));
-            hint.gameObject.AddComponent<CanvasGroup>();
-            hint.gameObject.AddComponent<ControlsHint>();
-            TextAt(hint.transform, "Label", ControlsHint.Text, 0f, 0f, 900f, 34f, 16f, Color.white, TextAlignmentOptions.Center);
 
             // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE, RESTART, SETTINGS, EXIT.
             var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 9f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);

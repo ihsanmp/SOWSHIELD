@@ -371,12 +371,6 @@
   ],
   [
    -16.0,
-   488.0,
-   1184,
-   16
-  ],
-  [
-   -16.0,
    504.0,
    16,
    16
@@ -478,5 +472,6 @@
    16
   ]
  ],
- "alternative_tiles_ignored": 0
+ "alternative_tiles_ignored": 0,
+ "invisible_ceiling_removed": "Baris tile transparan (sumber 6, atlas 10,0) di y 488-504 dibuang: langit-langit ~24 px di atas kepala pemain yang memotong lompatan."
 }

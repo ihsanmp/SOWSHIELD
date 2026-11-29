@@ -274,6 +274,7 @@ MonoBehaviour:
   dropChance: 30
   baseHp: 15
   baseDamage: 3
+  hpPerLevel: 4
   baseArmor: 0
   patrolAnimation: idle
   isElite: 0

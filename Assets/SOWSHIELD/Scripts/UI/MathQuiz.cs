@@ -11,7 +11,7 @@ namespace SowShield
 {
     /// <summary>
     /// Kuis matematika pilihan ganda yang harus dijawab sebelum nyawa (HP) bertambah:
-    /// saat malam tiba (pemulihan HP) dan saat membeli upgrade Health.
+    /// di antara hari (pemulihan HP). Upgrade di panel STATUS tidak memakai kuis.
     /// - Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat). Setiap soal hanya satu operasi,
     ///   paling sulit sampai perkalian dan pembagian (tanpa operasi campuran atau kuadrat).
     /// - Benar: aksi dijalankan. Salah: nyawa tidak bertambah, muncul REFRESH (soal baru) dan EXIT (akhiri permainan).
@@ -92,7 +92,9 @@ namespace SowShield
         public int CurrentLevel()
         {
             var day = GameManager.Instance != null ? GameManager.Instance.DayCount : 1;
-            return Mathf.Clamp(1 + (day - 1) / 2 + Solved / 3, 1, MaxLevel);
+            var level = Mathf.Clamp(1 + (day - 1) / 2 + Solved / 3, 1, MaxLevel);
+            // Pilihan QUIZ di Settings: EASY / NORMAL / HARD.
+            return GameSettings.AdjustQuizLevel(level, MaxLevel);
         }
 
         static int R(int min, int maxInclusive) => UnityEngine.Random.Range(min, maxInclusive + 1);

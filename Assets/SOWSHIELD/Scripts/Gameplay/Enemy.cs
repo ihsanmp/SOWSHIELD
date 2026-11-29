@@ -21,6 +21,8 @@ namespace SowShield
         [Header("Statistik dasar")]
         public int baseHp = 15;
         public int baseDamage = 3;
+        [Tooltip("Tambahan HP tiap naik level (prajurit 4, elite 5).")]
+        public int hpPerLevel = 4;
         public int baseArmor;
 
         [Header("Perbedaan prajurit / elite")]
@@ -48,9 +50,9 @@ namespace SowShield
         {
             Player = FindPlayer();
             attackArea.Monitoring = false;
-            // Game asli memanggil main.get_current_day(), tapi fungsi itu tidak ada di GamePlayScene.gd,
-            // jadi statistik selalu dihitung untuk hari 0. Dipertahankan agar perilakunya sama.
-            ScaleStats(0);
+            // Game asli memanggil main.get_current_day() yang tidak ada, sehingga musuh tidak pernah menguat.
+            // Sekarang statistik mengikuti level yang sedang dimainkan (DayCount = level 1-10).
+            ScaleStats(GameManager.Instance ? GameManager.Instance.DayCount : 1);
         }
 
         void FixedUpdate()
@@ -113,12 +115,17 @@ namespace SowShield
 
         void OnAttackTimerTimeout() => attackArea.Monitoring = false;
 
-        void ScaleStats(int day)
+        /// <summary>
+        /// Makin tinggi level, makin kuat: HP +hpPerLevel per level, serangan +1 tiap 2 level,
+        /// armor +1 tiap 3 level (sama dengan versi web).
+        /// </summary>
+        void ScaleStats(int level)
         {
-            var growthStage = day / 3;
-            _maxHp = baseHp + growthStage * 5;
-            _damage = baseDamage + growthStage * 1;
-            _armor = baseArmor + growthStage * 1;
+            var step = Mathf.Max(level - 1, 0);
+            // Tingkat kesulitan di Settings (EASY / NORMAL / HARD) mengalikan HP dan serangan.
+            _maxHp = GameSettings.EnemyHp(baseHp + step * hpPerLevel);
+            _damage = GameSettings.EnemyDamage(baseDamage + step / 2);
+            _armor = baseArmor + level / 3;
             _currentHp = _maxHp;
         }
 

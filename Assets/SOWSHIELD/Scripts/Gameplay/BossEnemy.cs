@@ -20,8 +20,8 @@ namespace SowShield
         public float attackCooldown = 1.8f;
         [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
         public float attackWindup = 0.35f;
-        public int[] hpByTier = { 120, 180 };
-        public int[] damageByTier = { 8, 12 };
+        public int[] hpByTier = { 120, 200 };
+        public int[] damageByTier = { 8, 13 };
         public int[] defenseByTier = { 3, 5 };
 
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(26.5f, -35.5f), sizePx = new Vector2(75f, 63f) };
@@ -43,8 +43,9 @@ namespace SowShield
             var level = GameManager.Instance != null ? GameManager.Instance.DayCount : 5;
             var tier = Mathf.Clamp(level / 5, 1, hpByTier.Length) - 1;
             _speed = baseSpeed;
-            _damage = damageByTier[tier];
-            _maxHp = hpByTier[tier];
+            // Tingkat kesulitan di Settings (EASY / NORMAL / HARD) mengalikan HP dan serangan.
+            _damage = GameSettings.EnemyDamage(damageByTier[tier]);
+            _maxHp = GameSettings.EnemyHp(hpByTier[tier]);
             _defense = defenseByTier[tier];
             _currentHp = _maxHp;
             attackArea.Monitoring = true;

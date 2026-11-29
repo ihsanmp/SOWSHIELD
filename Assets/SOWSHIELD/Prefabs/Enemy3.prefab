@@ -130,8 +130,8 @@ MonoBehaviour:
   attackRangePx: 45
   attackCooldown: 1.8
   attackWindup: 0.35
-  hpByTier: 78000000b4000000
-  damageByTier: 080000000c000000
+  hpByTier: 78000000c8000000
+  damageByTier: 080000000d000000
   defenseByTier: 0300000005000000
   attackArea:
     centerPx: {x: 26.5, y: -35.5}

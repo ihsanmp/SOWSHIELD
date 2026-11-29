@@ -2,9 +2,11 @@
 
 Recreate game **SOWSHIELD** dari build web Godot 4.4 (`D:\SOWSHIELD-Web`) ke Unity **6000.3.25f1** (URP 2D).
 Isi dan perilakunya mengikuti versi web yang sudah dimodifikasi: tanpa login, wallet, maupun quest NFT;
-Settings memakai slider musik; ada panel HOW TO PLAY.
+Settings berisi MUSIC dan SOUND FX (slider), DIFFICULTY dan QUIZ (EASY/NORMAL/HARD), semuanya tersimpan (layar penuh lewat F11); ada panel HOW TO PLAY. DIFFICULTY mengatur kekuatan musuh: EASY = HP x0,75 dan serangan x0,6, NORMAL apa adanya, HARD = HP x1,4 dan serangan x1,5 (prajurit, elite, dan boss; berlaku untuk musuh yang muncul setelah diganti). Lompatan pemain sekitar 120 px, asli 80 px (`Player.jumpForce` = -490). Langit-langit tak terlihat dari tilemap asli (baris tile transparan di y 488-504, ~24 px di atas kepala pemain) dibuang dari `Editor/tanah_gameplay.json`, karena memotong lompatan.
 
 ## Menjalankan
+Di Unity Editor cukup tekan **Play** (atau menu **SOWSHIELD > Play Game**): game selalu dimulai dari Lobby, scene apa pun yang sedang terbuka (`Editor/PlayFromLobby.cs`).
+
 1. Buka proyek di Unity Hub (`D:\SOWSHIELD-Unity`).
 2. Buka `Assets/SOWSHIELD/Scenes/Lobby.unity`, lalu tekan Play.
 
@@ -19,16 +21,17 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 | Kuis | 1-4 memilih jawaban, R soal baru (setelah salah), Esc membatalkan kuis upgrade | |
 | Layar penuh | F11 | |
 
-Petunjuk kontrol singkat muncul di bawah layar selama 8 detik pertama gameplay.
 
 ## Perubahan gameplay (sama dengan versi web)
 - **10 level, bukan hari berbasis waktu** (`GameManager`, `EnemySpawner`): level n berisi 3 + (n-1) musuh, boss di level 5 dan 10. Level naik setelah semua musuh level itu dikalahkan; siklus siang/malam dihapus. Saat ganti hari: kuis pemulihan HP (kalau HP tidak penuh), layar langsung gelap dengan teks besar "DAY n" (~2,35 detik), lalu level berikutnya. Setelah level 10: layar VICTORY (RESTART / MAIN MENU).
 - **Jarak serang musuh dari tengah badan** (`Enemy.bodyAttackRange` = 45 px): di game asli prajurit yang datang dari kanan berhenti terlalu jauh dan tidak pernah bisa melukai pemain.
-- **Boss diperbaiki** (`Scripts/Gameplay/BossEnemy.cs`, sama dengan `modifikasi/enemy_3.gd` di web): menyerang berulang (jeda 1,8 detik, pukulan mendarat 0,35 detik setelah ayunan), jarak serang diukur dari tengah badan, statistik per level boss (level 5: HP 120 / damage 8 / defense 3; level 10: HP 180 / 12 / 5). Di game asli boss hanya menyerang sekali, sering meleset, dan pukulan pemain hanya mengurangi 1 HP. Bar HP boss tampil di tengah atas (`Scripts/UI/BossHpBar.cs`).
+- **Boss diperbaiki** (`Scripts/Gameplay/BossEnemy.cs`, sama dengan `modifikasi/enemy_3.gd` di web): menyerang berulang (jeda 1,8 detik, pukulan mendarat 0,35 detik setelah ayunan), jarak serang diukur dari tengah badan, statistik per level boss (level 5: HP 120 / damage 8 / defense 3; level 10: HP 200 / 13 / 5). Di game asli boss hanya menyerang sekali, sering meleset, dan pukulan pemain hanya mengurangi 1 HP. Bar HP boss tampil di tengah atas (`Scripts/UI/BossHpBar.cs`).
+- **Musuh makin kuat tiap level** (`Scripts/Gameplay/Enemy.cs`): prajurit HP 15 + 4 per level, elite HP 20 + 5 per level; serangan +1 tiap 2 level, armor +1 tiap 3 level (level 10: prajurit HP 51 / serangan 7 / armor 3, elite HP 65 / 9 / 3). Di game asli statistik musuh tidak pernah naik karena `get_current_day()` tidak ada.
+- **Bar hati ikut upgrade Health** (`Scripts/Gameplay/HeartBar.cs`): 1 hati = 10 HP, setengah hati = 5 HP. Tiap upgrade Health menambah 5 HP (setengah ikon hati), sampai 10 hati (100 HP). HP tersisa dibulatkan ke atas per setengah hati, dan barisannya tetap di tengah kepala pemain.
 - **Progress bar 10 level** di tengah atas (`Scripts/UI/LevelBar.cs`), menggantikan ikon matahari: level selesai berwarna emas, level sekarang terisi sesuai musuh yang dikalahkan, level boss bertanda ikon boss.
-- **Kuis matematika sebelum nyawa bertambah** (`Scripts/UI/MathQuiz.cs`): saat naik level, HP hanya pulih penuh kalau soal dijawab benar (dilewati kalau HP sudah penuh); upgrade Health juga harus didahului soal, dan koin hanya terpakai kalau benar. Jawaban salah: nyawa tidak bertambah, ada tombol REFRESH (soal baru) dan EXIT (akhiri permainan, ke layar game over). Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat, satu operasi per soal: penjumlahan, pengurangan, lalu paling sulit perkalian dan pembagian). Waktu game berhenti selama kuis.
+- **Kuis matematika sebelum nyawa bertambah** (`Scripts/UI/MathQuiz.cs`): saat naik level, HP hanya pulih penuh kalau soal dijawab benar (dilewati kalau HP sudah penuh). Upgrade di panel STATUS (termasuk Health) langsung berlaku tanpa soal. Jawaban salah: nyawa tidak bertambah, ada tombol REFRESH (soal baru) dan EXIT (akhiri permainan, ke layar game over). Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat, satu operasi per soal: penjumlahan, pengurangan, lalu paling sulit perkalian dan pembagian). Waktu game berhenti selama kuis.
 - **Biaya upgrade dan nilai koin naik seiring hari** (`GameManager.UpgradeCost` / `CoinReward`): biaya 1 koin di hari 1-2, 2 di hari 3-4, dst.; nilai koin x1 di hari 1-3, x2 di hari 4-6, dst. Biaya tampil di bawah tiap tombol UPGRADE, nilai koin di bawah BACK.
-- **Judul panel upgrade "STATUS"** (`Art/UI Upgrade/status_panel.png`, dibuat dengan `alat/judul_status.py` di proyek web).
+- **Judul panel upgrade "STATUS"** (`Art/UI Upgrade/status_panel.png`, dibuat dengan `alat/judul_status.py` di proyek web). Selama panel STATUS terbuka, game dijeda (`UpgradePanel.IsOpen`); BACK atau Esc menutup panel dan melanjutkan game, P membuka menu pause.
 - **Jembatan dan kaki musuh** (`Scripts/Gameplay/BridgeSag.cs`): gambar pemain dan musuh diturunkan mengikuti papan jembatan yang melengkung; musuh juga diturunkan `EnemyBase.footOffsetPx` (prajurit 4,6 px, boss 3,5 px) karena di game asli gambarnya sedikit di atas rumput. Hanya gambar yang digeser, fisika tetap.
 - **Menu pause**: CONTINUE, RESTART, SETTINGS, EXIT. Hanya tombol utama (CONTINUE, dan START di lobby) yang terang (`Art/UI/continue_terang.png`, `start_terang.png`); tombol lain diredupkan. Lapisan gelap memakai alpha 0,8 karena color space Linear membuat alpha 0,55 tampak lebih terang dari versi web.
 - **Efek suara** (`Assets/SOWSHIELD/Audio`): ayunan pedang, pedang mengenai musuh, pemain terkena serangan. Dibuat sendiri dengan sintesis (`alat/buat_sfx.py` di proyek web), bebas lisensi.
@@ -66,7 +69,7 @@ Membuat ulang .exe (Editor tertutup):
 | `Assets/SOWSHIELD/Resources/music.mp3` | Musik latar asli |
 | `Assets/SOWSHIELD/Scripts/Core` | Lapisan peniru Godot: `GodotTimer`, `SpriteAnim` (AnimatedSprite2D), `AreaBox` (Area2D), `Px` (konversi koordinat), `MusicRoot`, peregangan layar |
 | `Assets/SOWSHIELD/Scripts/Gameplay` | Port skrip GDScript: `GameManager` (GamePlayScene.gd), `Player`, `Enemy` (Enemy1/enemy_2), `BossEnemy` (enemy_3), `EnemySpawner`, `ItemDrop`, `HeartBar`, `CloudMover` |
-| `Assets/SOWSHIELD/Scripts/UI` | Menu, Settings (slider musik), HOW TO PLAY, panel upgrade |
+| `Assets/SOWSHIELD/Scripts/UI` | Menu, Settings (`SettingsPanel`, nilai disimpan `Scripts/Core/GameSettings.cs`), HOW TO PLAY, panel upgrade |
 | `Assets/SOWSHIELD/Editor/SowShieldBuilder.cs` | Membangun ulang semua scene dan prefab dari kode |
 | `Assets/SOWSHIELD/Scenes` | `Lobby`, `Settings`, `Gameplay`, `GameOver` (hasil builder) |
 
@@ -84,7 +87,5 @@ saat builder dijalankan lagi.
 ## Perilaku asli yang sengaja dipertahankan
 Supaya permainannya sama dengan versi web, beberapa keanehan di kode asli ikut dipertahankan
 (semuanya diberi komentar di kodenya):
-- Statistik musuh tidak bertambah per hari: `get_current_day()` tidak ada di skrip asli, jadi selalu hari 0.
-- Bar hati di atas pemain selalu 3 hati (maks 30 HP), walau HP maksimal di-upgrade.
 - Ada "langit-langit" tak terlihat di tilemap asli (y = 488 piksel) yang membatasi tinggi lompatan.
 - Popup setting di gameplay tidak menghentikan permainan.

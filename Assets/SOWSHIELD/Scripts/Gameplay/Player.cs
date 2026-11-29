@@ -13,7 +13,7 @@ namespace SowShield
         [Header("Statistik (seperti di game asli)")]
         public int speed = 150;
         public int gravity = 1000;
-        public int jumpForce = -400;
+        public int jumpForce = -490; // asli -400; lompatan ~120 px (tinggi = v^2 / 2g)
         public int atk = 10;
         public int maxHp = 50; // asli 30 (3 hati); 5 hati supaya tidak mudah mati
         public int armor = 5;
@@ -54,7 +54,10 @@ namespace SowShield
         {
             CurrentHp = maxHp;
             if (hpBar)
+            {
+                hpBar.SetMaxHp(maxHp);
                 hpBar.SetHp(CurrentHp);
+            }
             if (sprite)
                 sprite.Finished += OnAnimatedSpriteAnimationFinished;
         }
@@ -68,7 +71,7 @@ namespace SowShield
         {
             // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
             // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
-            if (PauseMenu.IsPaused || MathQuiz.BlocksInput)
+            if (PauseMenu.IsPaused || MathQuiz.BlocksInput || UpgradePanel.BlocksInput)
             {
                 // Tombol yang ditekan selama jeda tidak dijalankan setelah permainan dilanjutkan.
                 _jumpQueued = false;
@@ -179,7 +182,7 @@ namespace SowShield
             if (sfxSource == null || clip == null)
                 return;
             sfxSource.pitch = Random.Range(0.92f, 1.08f);
-            sfxSource.PlayOneShot(clip, volume);
+            sfxSource.PlayOneShot(clip, volume * GameSettings.Sfx / 100f);
         }
 
         public void TakeDamage(int amount)
@@ -217,6 +220,12 @@ namespace SowShield
                 case "max_hp":
                     maxHp += value;
                     CurrentHp += value;
+                    // Ikon hati ikut bertambah: +5 HP = setengah hati.
+                    if (hpBar)
+                    {
+                        hpBar.SetMaxHp(maxHp);
+                        hpBar.SetHp(CurrentHp);
+                    }
                     break;
                 case "armor":
                     armor += value;

@@ -45,15 +45,15 @@ namespace SowShield
 
         public const string RightColumn =
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
-            "•  Regular soldiers and tougher elites attack each day.\n" +
+            "•  Soldiers and tougher elites attack each day and get stronger every level (DIFFICULTY in Settings).\n" +
             "•  On day 5 and day 10 a <b>boss</b> joins the battle (marked on the top bar). It hits hard but drops 2 coins.\n" +
             "•  If your HP reaches 0 it's game over — choose Restart or go back to the menu.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
-            "•  Defeated enemies sometimes drop a coin. Walk over it to pick it up. Coins are worth 10 at first and more as the days go by.\n" +
-            "•  Open the STATUS menu with the icon at the top right. An upgrade adds +1 to <b>Power</b> (attack), <b>Health</b> (max HP) or <b>Defense</b>. The price is shown under each button and rises over time.\n" +
-            "•  Health only goes up after you answer a math question correctly. A wrong answer adds nothing: press REFRESH for a new question or EXIT to end the game. Questions get harder over time.\n" +
-            "•  Each point of Defense reduces the damage you take by 5% (up to 50%).\n\n" +
+            "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
+            "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Prices rise over time.\n" +
+            "•  The game is paused while STATUS is open; upgrades need no math question.\n" +
+            "•  Each Defense point cuts the damage you take by 5% (up to 50%).\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +
-            "Top left: enemies defeated and coins. Top center: level progress and enemies left. Top right: pause menu (with settings) and upgrades.";
+            "Top left: kills and coins. Top center: level progress. Top right: pause menu and STATUS.";
     }
 }

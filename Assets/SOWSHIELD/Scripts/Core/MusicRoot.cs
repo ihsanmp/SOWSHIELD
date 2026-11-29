@@ -6,7 +6,7 @@ namespace SowShield
     /// <summary>
     /// Padanan autoload MusicRoot di game asli: satu musik latar yang terus berputar di semua scene.
     /// Juga menangani F11 (layar penuh), seperti background_root.gd.
-    /// Volume disimpan dalam persen (0-100) selama game berjalan.
+    /// Volume dan layar penuh memakai nilai yang tersimpan di GameSettings.
     /// </summary>
     public class MusicRoot : MonoBehaviour
     {
@@ -34,7 +34,9 @@ namespace SowShield
             _source.loop = true;
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
+            VolumePercent = GameSettings.Music;
             _source.volume = VolumePercent / 100f;
+            GameSettings.ApplyFullscreen(GameSettings.Fullscreen);
             if (_source.clip != null)
                 _source.Play();
             else
@@ -52,13 +54,7 @@ namespace SowShield
         {
             var kb = Keyboard.current;
             if (kb != null && kb.f11Key.wasPressedThisFrame)
-            {
-                Screen.fullScreenMode = Screen.fullScreenMode == FullScreenMode.Windowed
-                    ? FullScreenMode.FullScreenWindow
-                    : FullScreenMode.Windowed;
-                if (Screen.fullScreenMode == FullScreenMode.Windowed)
-                    Screen.SetResolution(1152, 648, FullScreenMode.Windowed);
-            }
+                GameSettings.Fullscreen = Screen.fullScreenMode == FullScreenMode.Windowed;
         }
     }
 }

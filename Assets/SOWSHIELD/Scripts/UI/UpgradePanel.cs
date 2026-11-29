@@ -9,7 +9,10 @@ namespace SowShield
     /// - Judul panel "STATUS" (gambar status_panel.png, aslinya bertuliskan "SETTINGS").
     /// - Biaya upgrade ditampilkan di bawah tiap tombol dan naik seiring hari (GameManager.UpgradeCost);
     ///   nilai koin saat ini ditampilkan di bawah BACK.
-    /// - Upgrade Health harus didahului kuis matematika (MathQuiz); koin hanya terpakai kalau jawabannya benar.
+    /// - Semua upgrade (termasuk Health) langsung berlaku tanpa kuis matematika; kuis hanya muncul
+    ///   di antara hari untuk memulihkan HP (GameManager.AskHeal).
+    /// - Selama panel STATUS terbuka, game dijeda (Time.timeScale = 0). Menutup panel (BACK / Esc)
+    ///   melanjutkan game, kecuali kuis atau menu pause sedang terbuka.
     /// </summary>
     public class UpgradePanel : MonoBehaviour
     {
@@ -26,7 +29,7 @@ namespace SowShield
 
         const int BaseAtk = 10, BaseHp = 50, BaseArmor = 5; // BaseHp = HP awal pemain (asli 30)
         const int MaxAtk = 100, MaxHp = 100, MaxArmor = 10;
-        const int AtkUpValue = 1, HpUpValue = 1, ArmorUpValue = 1;
+        const int AtkUpValue = 1, HpUpValue = 5, ArmorUpValue = 1; // Health +5 HP = setengah ikon hati (asli +1)
 
         static readonly string[] Stats = { "atk", "max_hp", "armor" };
         static readonly Color InfoColor = new Color32(0xff, 0xf1, 0xd0, 0xff);
@@ -37,6 +40,14 @@ namespace SowShield
         readonly int _hpPointMax = (MaxHp - BaseHp) / HpUpValue;
         readonly int _armorPointMax = (MaxArmor - BaseArmor) / ArmorUpValue;
         float _messageUntil;
+        bool _pausedByPanel;
+
+        /// <summary>Panel STATUS sedang terbuka (game dijeda).</summary>
+        public static bool IsOpen { get; private set; }
+        static int _lastClosedFrame = -1;
+
+        /// <summary>Input gameplay diabaikan selama panel terbuka dan pada frame panel ditutup.</summary>
+        public static bool BlocksInput => IsOpen || _lastClosedFrame == Time.frameCount;
 
         void Awake()
         {
@@ -45,6 +56,27 @@ namespace SowShield
             armorButton.onClick.AddListener(() => TryUpgrade("armor"));
             backButton.onClick.AddListener(() => gameObject.SetActive(false));
             UpdateInfo();
+        }
+
+        void OnEnable()
+        {
+            IsOpen = true;
+            if (Time.timeScale > 0f && !PauseMenu.IsPaused && !MathQuiz.IsOpen)
+            {
+                Time.timeScale = 0f;
+                _pausedByPanel = true;
+            }
+        }
+
+        void OnDisable()
+        {
+            IsOpen = false;
+            _lastClosedFrame = Time.frameCount;
+            if (!_pausedByPanel)
+                return;
+            _pausedByPanel = false;
+            if (!PauseMenu.IsPaused && !MathQuiz.IsOpen && !GameManager.GameEnded)
+                Time.timeScale = 1f;
         }
 
         void Update() => UpdateInfo();
@@ -82,13 +114,6 @@ namespace SowShield
             {
                 Flash($"Not enough coins!\nNeed {cost * 10}.");
                 Debug.Log("Coin Kurang!");
-                return;
-            }
-            if (statName == "max_hp" && main.quiz != null)
-            {
-                main.quiz.Ask("UPGRADE HEALTH",
-                    $"Answer correctly to buy +1 Health for {cost * 10} coins.  (Esc: cancel)",
-                    true, () => ApplyUpgrade(statName));
                 return;
             }
             ApplyUpgrade(statName);
