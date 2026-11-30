@@ -46,7 +46,7 @@ namespace SowShield
         public const string RightColumn =
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
             "•  Soldiers and tougher elites attack each day and get stronger every level (DIFFICULTY in Settings).\n" +
-            "•  On day 5 and day 10 a <b>boss</b> joins the battle (marked on the top bar). It hits hard but drops 2 coins.\n" +
+            "•  Monsters join from day 3. Day 5 brings a <b>boss</b>, day 10 a <b>giant goblin</b>. Bosses drop 2 coins.\n" +
             "•  Enemies march to your chicken coop (BASE bar). If the coop or your HP drops to 0, it's game over.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +

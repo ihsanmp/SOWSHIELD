@@ -31,6 +31,8 @@ namespace SowShield
         public AudioClip hitClip;
         [Tooltip("Kena musuh tanpa zirah (prajurit biasa).")]
         public AudioClip hitFleshClip;
+        [Tooltip("Pedang mengenai monster (goblin, skeleton, mushroom, giant goblin).")]
+        public AudioClip hitMonsterClip;
         public AudioClip hurtClip;
 
         public int CurrentHp { get; private set; }
@@ -156,6 +158,7 @@ namespace SowShield
                 return;
             var hitArmor = false;
             var hitFlesh = false;
+            var hitMonster = false;
             foreach (var body in attackArea.OverlappingBodies(transform, _body))
             {
                 var enemy = body.GetComponent<EnemyBase>();
@@ -163,7 +166,9 @@ namespace SowShield
                 {
                     Debug.Log("Serang musuh (polling): " + enemy.name);
                     enemy.TakeDamage(atk);
-                    if (enemy.armored)
+                    if (enemy.monster)
+                        hitMonster = true;
+                    else if (enemy.armored)
                         hitArmor = true;
                     else
                         hitFlesh = true;
@@ -173,6 +178,8 @@ namespace SowShield
                 PlaySfx(hitClip, 0.63f);
             if (hitFlesh)
                 PlaySfx(hitFleshClip, 0.7f);
+            if (hitMonster)
+                PlaySfx(hitMonsterClip, 0.7f);
             attackArea.Monitoring = false;
             sprite.Play("idle");
         }

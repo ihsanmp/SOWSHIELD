@@ -31,6 +31,11 @@ namespace SowShield
         [Tooltip("Jarak tengah badan ke sisi kanan kandang untuk mulai memukul kandang (piksel).")]
         public float baseAttackRange = 30f;
 
+        [Tooltip("Lama animasi serang (detik); setelahnya boss kembali ke pose jalan.")]
+        public float attackAnimSeconds = 5f / 6f; // 5 frame pada 6 fps
+        [Tooltip("Nama di bar HP boss.")]
+        public string bossTitle = "BOSS";
+
         bool _hitBase;
         int _speed;
         int _damage;
@@ -48,7 +53,7 @@ namespace SowShield
         {
             var level = GameManager.Instance != null ? GameManager.Instance.DayCount : 5;
             var tier = Mathf.Clamp(level / 5, 1, hpByTier.Length) - 1;
-            _speed = baseSpeed;
+            _speed = ScaledSpeed(baseSpeed);
             // Tingkat kesulitan di Settings (EASY / NORMAL / HARD) mengalikan HP dan serangan.
             _damage = GameSettings.EnemyDamage(damageByTier[tier]);
             _maxHp = GameSettings.EnemyHp(hpByTier[tier]);
@@ -56,6 +61,7 @@ namespace SowShield
             _currentHp = _maxHp;
             attackArea.Monitoring = true;
             Player = FindPlayer();
+            BossHpBar.SetTitle(bossTitle);
             BossHpBar.Show(_currentHp, _maxHp);
         }
 
@@ -150,7 +156,7 @@ namespace SowShield
             _hitBase = false;
             _cooldown = attackCooldown;
             _windup = attackWindup;
-            _attackAnimLeft = 5f / 6f; // 5 frame pada 6 fps
+            _attackAnimLeft = attackAnimSeconds;
         }
 
         void LandHit()

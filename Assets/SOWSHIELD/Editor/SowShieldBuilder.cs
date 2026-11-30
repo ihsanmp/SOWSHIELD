@@ -75,11 +75,18 @@ namespace SowShield.EditorTools
             var enemy1 = BuildEnemy1Prefab(coin);
             var enemy2 = BuildEnemy2Prefab(coin);
             var enemy3 = BuildEnemy3Prefab(coin);
+            var monsters = new[]
+            {
+                BuildMonsterPrefab(coin, "Goblin", "goblin", 1.25f, 110, 12, 2, 3, 0),
+                BuildMonsterPrefab(coin, "Skeleton", "skeleton", 1.1f, 60, 22, 3, 4, 1),
+                BuildMonsterPrefab(coin, "Mushroom", "mushroom", 1.25f, 70, 26, 3, 3, 0)
+            };
+            var giant = BuildGiantGoblinPrefab(coin);
             var scenes = new[]
             {
                 BuildLobbyScene(),
                 BuildSettingsScene(),
-                BuildGameplayScene(enemy1, enemy2, enemy3),
+                BuildGameplayScene(enemy1, enemy2, enemy3, monsters, giant),
                 BuildGameOverScene()
             };
             EditorBuildSettings.scenes = scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
@@ -434,6 +441,80 @@ namespace SowShield.EditorTools
             boss.footOffsetPx = 3.5f; // kaki boss digambar di y~581 saat berjalan, rumput di y=584
             boss.armored = true; // boss berzirah: pukulan berbunyi dentang logam
             return SavePrefab(root, "Enemy3");
+        }
+
+        /// <summary>Frame monster Art/Monsters/&lt;jenis&gt;/&lt;anim&gt;_NN.png (dibuat alat/monster_art.py di proyek web).</summary>
+        static Sprite[] MonsterFrames(string kind, string anim)
+        {
+            var dir = Art + "Monsters/" + kind;
+            var paths = Directory.GetFiles(dir, anim + "_*.png").Select(p => p.Replace('\\', '/')).OrderBy(p => p).ToArray();
+            if (paths.Length == 0)
+                throw new Exception("Frame monster tidak ditemukan: " + dir + "/" + anim);
+            return paths.Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p)).ToArray();
+        }
+
+        /// <summary>
+        /// Monster (aset CC0 LuizMelo, frame 150x150, kaki di y=101): collider dan area serang sama dengan prajurit,
+        /// gambar diperbesar <paramref name="scale"/> dan kakinya di dasar collider. Sama dengan Enemy1.gd (MONSTERS) di web.
+        /// </summary>
+        static GameObject BuildMonsterPrefab(GameObject coin, string name, string kind, float scale, int speed, int hp,
+            int hpPerLevel, int damage, int armor)
+        {
+            var root = EnemyRoot(name);
+            Box(root, 40f, -28f, 49f, 54f);
+            const float feetY = -28f + 54f / 2f;
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 40f, feetY - (101f - 75f) * scale, scale, scale, null, OrderEnemy);
+            var anim = Animate(sr, "run", false, false,
+                Clip("attack", 12f, false, MonsterFrames(kind, "attack")),
+                Clip("idle", 6f, true, MonsterFrames(kind, "idle")),
+                Clip("run", 10f, true, MonsterFrames(kind, "run")));
+            var enemy = root.AddComponent<Enemy>();
+            enemy.animatedSprite = anim;
+            enemy.attackTimer = Timer(root, 0.7f, true, true);
+            enemy.itemDropPrefab = coin;
+            enemy.speed = speed;
+            enemy.baseHp = hp;
+            enemy.hpPerLevel = hpPerLevel;
+            enemy.baseDamage = damage;
+            enemy.baseArmor = armor;
+            enemy.patrolAnimation = "idle";
+            enemy.isElite = false;
+            enemy.monster = true;
+            enemy.footOffsetPx = 4.6f; // sama dengan prajurit: muncul di y=580, rumput di y=584
+            enemy.attackArea = new AreaBox { centerPx = new Vector2(40f, -28f), sizePx = new Vector2(87f, 54.75f) };
+            return SavePrefab(root, name);
+        }
+
+        /// <summary>
+        /// Boss level 10: Giant Goblin (goblin aset CC0 LuizMelo, frame 150x150 dengan kaki di y=101, diperbesar 3,5x).
+        /// Badan, jangkauan serang, dan jarak ke kandang lebih besar; pukulan mendarat saat tebasan berputar
+        /// (frame ke-7 dari 8 pada 12 fps). Sama dengan enemy_3.gd (_become_giant_goblin) di web.
+        /// </summary>
+        static GameObject BuildGiantGoblinPrefab(GameObject coin)
+        {
+            const float scale = 3.5f;
+            const float feetY = -34f + 61f / 2f;
+            var root = EnemyRoot("GiantGoblin");
+            Box(root, 22f, feetY - 62.5f, 90f, 125f);
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 22f, feetY - (101f - 75f) * scale, scale, scale, null, OrderEnemy);
+            var anim = Animate(sr, "run", false, false,
+                Clip("attack", 12f, false, MonsterFrames("goblin", "attack")),
+                Clip("run", 10f, true, MonsterFrames("goblin", "run")));
+            var boss = root.AddComponent<BossEnemy>();
+            boss.animatedSprite = anim;
+            boss.attackTimer = Timer(root, 1f, true, false);
+            boss.itemDropPrefab = coin;
+            boss.baseSpeed = 55;
+            boss.attackRangePx = 100f;
+            boss.attackWindup = 0.5f;
+            boss.attackAnimSeconds = 8f / 12f;
+            boss.engageRange = 150f;
+            boss.baseAttackRange = 70f;
+            boss.bossTitle = "GIANT GOBLIN";
+            boss.monster = true;
+            boss.footOffsetPx = 3.5f;
+            boss.attackArea = new AreaBox { centerPx = new Vector2(22f, feetY - 65f), sizePx = new Vector2(100f * 2f + 40f, 130f) };
+            return SavePrefab(root, "GiantGoblin");
         }
 
         // ------------------------------------------------------------------ scene helpers
@@ -806,8 +887,8 @@ namespace SowShield.EditorTools
             var root = RectAt(hud, "BossHpBar", (Px.ScreenW - boxW) / 2f, 68f, boxW, 24f);
             var bar = root.gameObject.AddComponent<BossHpBar>();
             var panel = ImageAt(root, "Panel", null, 0f, 0f, boxW, 24f, new Color(0f, 0f, 0f, 0.6f));
-            TextAt(panel.transform, "Title", "BOSS", 6f, 0f, 56f, 24f, 14f, new Color32(0xff, 0x7a, 0x6b, 0xff), TextAlignmentOptions.MidlineLeft)
-                .GetComponent<TextOutline>().outlineWidth = 0.3f;
+            bar.title = TextAt(panel.transform, "Title", "BOSS", 6f, 0f, 56f, 24f, 14f, new Color32(0xff, 0x7a, 0x6b, 0xff), TextAlignmentOptions.MidlineLeft);
+            bar.title.GetComponent<TextOutline>().outlineWidth = 0.3f;
             var back = ImageAt(panel.transform, "Back", null, 62f, 5f, barW, 14f, new Color32(0x3a, 0x1a, 0x08, 0xff));
             bar.fill = ImageAt(back.transform, "Fill", null, 0f, 0f, barW, 14f, new Color32(0xd8, 0x43, 0x2f, 0xff)).rectTransform;
             bar.valueLabel = TextAt(back.transform, "Value", "", 0f, 0f, barW, 14f, 11f, Body, TextAlignmentOptions.Center);
@@ -942,7 +1023,7 @@ namespace SowShield.EditorTools
             public List<float[]> colliders;
         }
 
-        static string BuildGameplayScene(GameObject enemy1, GameObject enemy2, GameObject enemy3)
+        static string BuildGameplayScene(GameObject enemy1, GameObject enemy2, GameObject enemy3, GameObject[] monsters, GameObject giant)
         {
             var scene = NewScene(SceneNames.Gameplay, out var main);
             var light = GlobalLight(main);
@@ -1004,6 +1085,7 @@ namespace SowShield.EditorTools
             p.swingClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_ayun.wav");
             p.hitClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena.wav");
             p.hitFleshClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_daging.wav");
+            p.hitMonsterClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_monster.wav");
             p.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_sakit.wav");
 
             // Spawner
@@ -1019,6 +1101,8 @@ namespace SowShield.EditorTools
             spawner.enemy1Prefab = enemy1;
             spawner.enemy2Prefab = enemy2;
             spawner.enemy3Prefab = enemy3;
+            spawner.monsterPrefabs = monsters;
+            spawner.giantBossPrefab = giant;
             spawner.spawnPositions = markers;
             spawner.enemyParent = main;
 

@@ -126,6 +126,7 @@ MonoBehaviour:
   itemDropPrefab: {fileID: 3083280843022039623, guid: f55f6de4c1047994f809b411f36388a9, type: 3}
   footOffsetPx: 3.5
   armored: 1
+  monster: 0
   baseSpeed: 60
   attackRangePx: 45
   attackCooldown: 1.8
@@ -139,6 +140,8 @@ MonoBehaviour:
     monitoring: 1
   engageRange: 90
   baseAttackRange: 30
+  attackAnimSeconds: 0.8333333
+  bossTitle: BOSS
 --- !u!114 &7062183684683340293
 MonoBehaviour:
   m_ObjectHideFlags: 0

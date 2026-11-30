@@ -14,6 +14,10 @@ namespace SowShield
         public GameObject enemy1Prefab;
         public GameObject enemy2Prefab;
         public GameObject enemy3Prefab;
+        [Tooltip("Monster (Goblin, Skeleton, Mushroom); muncul mulai level 3.")]
+        public GameObject[] monsterPrefabs;
+        [Tooltip("Boss level 10: Giant Goblin.")]
+        public GameObject giantBossPrefab;
         public float spawnInterval = 3f;
         public Transform[] spawnPositions;
         [Tooltip("Tempat musuh baru diletakkan (node Main di game asli).")]
@@ -32,6 +36,9 @@ namespace SowShield
 
         public static int EnemiesForLevel(int level) => Mathf.Min(BaseEnemies + level - 1, MaxEnemies);
         public bool HasBoss(int level) => level % BossEvery == 0;
+
+        /// <summary>Peluang monster: 15% per level di atas level 2, paling banyak 60% (sama dengan web).</summary>
+        public static float MonsterChance(int level) => Mathf.Clamp(0.15f * (level - 2), 0f, 0.6f);
         public int TotalForLevel(int level) => EnemiesForLevel(level) + (HasBoss(level) ? 1 : 0);
 
         static int Level => GameManager.Instance != null ? GameManager.Instance.DayCount : 1;
@@ -73,7 +80,7 @@ namespace SowShield
             }
             if (HasBoss(Level) && !_bossSpawned)
             {
-                Spawn(enemy3Prefab);
+                Spawn(Level >= 10 && giantBossPrefab != null ? giantBossPrefab : enemy3Prefab);
                 _bossSpawned = true;
             }
             if (EnemiesLeft() == 0)
@@ -83,7 +90,13 @@ namespace SowShield
             }
         }
 
-        void SpawnEnemy() => Spawn(Random.Range(0, 2) == 0 ? enemy1Prefab : enemy2Prefab);
+        void SpawnEnemy()
+        {
+            if (monsterPrefabs != null && monsterPrefabs.Length > 0 && Random.value < MonsterChance(Level))
+                Spawn(monsterPrefabs[Random.Range(0, monsterPrefabs.Length)]);
+            else
+                Spawn(Random.Range(0, 2) == 0 ? enemy1Prefab : enemy2Prefab);
+        }
 
         void Spawn(GameObject prefab)
         {

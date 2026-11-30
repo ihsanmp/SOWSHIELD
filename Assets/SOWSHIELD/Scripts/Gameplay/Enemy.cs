@@ -57,6 +57,7 @@ namespace SowShield
 
         void Start()
         {
+            speed = ScaledSpeed(speed);
             Player = FindPlayer();
             attackArea.Monitoring = false;
             // Game asli memanggil main.get_current_day() yang tidak ada, sehingga musuh tidak pernah menguat.

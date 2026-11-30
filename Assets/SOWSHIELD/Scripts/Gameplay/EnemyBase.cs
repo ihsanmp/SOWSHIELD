@@ -16,6 +16,14 @@ namespace SowShield
         public float footOffsetPx;
         [Tooltip("Berbaju zirah (ksatria elite, boss): pukulan berbunyi dentang logam, bukan sayatan.")]
         public bool armored;
+        [Tooltip("Monster (goblin, skeleton, mushroom, giant goblin): pukulan pedang memakai suara kena monster.")]
+        public bool monster;
+
+        /// <summary>Semua musuh berjalan 25% lebih lambat dari angka dasarnya (sama dengan web, SPEED_SCALE).</summary>
+        public const float SpeedScale = 0.75f;
+
+        /// <summary>Bulatkan .5 ke atas seperti roundi() di Godot.</summary>
+        protected static int ScaledSpeed(int baseSpeed) => Mathf.FloorToInt(baseSpeed * SpeedScale + 0.5f);
 
         protected Rigidbody2D Body;
         protected Player Player;
