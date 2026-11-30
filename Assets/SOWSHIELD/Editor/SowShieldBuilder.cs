@@ -1059,7 +1059,9 @@ namespace SowShield.EditorTools
             // Ikon gerigi tidak dipakai lagi: Settings dibuka dari menu pause.
 
             // Upgrade
-            var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, PanelDark);
+            // Transparan: latar abu-abu (tiruan latar bawaan Panel Godot) terlihat sebagai bingkai di sekitar gambar panel.
+            // Tetap menangkap klik supaya klik di sekitar panel tidak tembus ke game.
+            var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, Color.clear);
             upPanel.raycastTarget = true;
             // Judul "STATUS" (gambar aslinya bertuliskan "SETTINGS"; dibuat dengan alat/judul_status.py).
             ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/status_panel.png"), 1f, -2f, 150f, 240f);
