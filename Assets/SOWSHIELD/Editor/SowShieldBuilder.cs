@@ -161,6 +161,8 @@ namespace SowShield.EditorTools
                 settings.spriteAlignment = (int)SpriteAlignment.Center;
                 if (rel.StartsWith("En2/") || rel.StartsWith("Flag/") || rel == "Background/tanah_gameplay.png")
                     settings.spriteAlignment = (int)SpriteAlignment.TopLeft;
+                if (rel == "Weapons/arm.png") // berputar di pangkal lengan (bahu)
+                    settings.spriteAlignment = (int)SpriteAlignment.LeftCenter;
                 settings.spriteBorder = Vector4.zero;
                 if (rel == "UI/panel_brown.png")
                     settings.spriteBorder = new Vector4(12, 12, 12, 12);
@@ -1082,6 +1084,8 @@ namespace SowShield.EditorTools
             // Busur (senjata kedua): tersembunyi sampai pemain menggantinya dengan klik kanan / RB.
             p.bow = SpriteNode(player.transform, "Bow", 3f, -10f, 1f, 1f, S("Weapons/bow.png"), OrderPlayer + 2);
             p.bow.enabled = false;
+            p.arm = SpriteNode(player.transform, "BowArm", 3f, -5f, 1f, 1f, S("Weapons/arm.png"), OrderPlayer + 1);
+            p.arm.enabled = false;
             p.arrowSprite = S("Weapons/arrow.png");
 
             // Spawner

@@ -45,10 +45,15 @@ namespace SowShield
 
         [Header("Busur (senjata kedua, gambar dari alat/buat_busur.py di proyek web)")]
         public SpriteRenderer bow;
+        [Tooltip("Lengan yang memegang busur (gambar asli pemain tidak punya pose memegang senjata).")]
+        public SpriteRenderer arm;
         public Sprite arrowSprite;
         public TMPro.TMP_Text weaponLabel;
-        [Tooltip("Titik busur dan asal panah: dada pemain (piksel).")]
-        public Vector2 bowOffsetPx = new Vector2(3f, -10f);
+        [Tooltip("Tengah bahu pemain (piksel). Lengan keluar dari bahu sisi depan (ke arah bidikan).")]
+        public Vector2 shoulderPx = new Vector2(3.33f, -5f);
+        public float shoulderSidePx = 5f;
+        [Tooltip("Dari bahu ke tengah tangan, tempat busur dipegang (piksel).")]
+        public float armLengthPx = 9.5f;
         public float arrowSpeedPx = 700f;
         public float bowCooldown = 0.55f;
         [Tooltip("Damage panah = atk x angka ini (paling kecil 1).")]
@@ -205,6 +210,8 @@ namespace SowShield
             var isBow = CurrentWeapon == Weapon.Bow;
             if (bow)
                 bow.enabled = isBow;
+            if (arm)
+                arm.enabled = isBow;
             if (weaponLabel)
                 weaponLabel.text = (isBow ? "WEAPON: BOW" : "WEAPON: SWORD") + "   (Right-click / RB)";
             if (isBow)
@@ -241,7 +248,11 @@ namespace SowShield
             return tex;
         }
 
-        Vector2 BowOrigin() => (Vector2)transform.position + (Vector2)Px.Local(bowOffsetPx.x, bowOffsetPx.y);
+        /// <summary>Bahu sisi depan, relatif terhadap pemain (satuan dunia).</summary>
+        Vector2 ShoulderLocal() =>
+            Px.Local(shoulderPx.x + (_aim.x >= 0f ? shoulderSidePx : -shoulderSidePx), shoulderPx.y);
+
+        Vector2 BowOrigin() => (Vector2)transform.position + ShoulderLocal();
 
         void UpdateAim()
         {
@@ -267,10 +278,17 @@ namespace SowShield
                     _aim = new Vector2(GameInput.Move, 0f);
                 }
             }
+            var shoulder = ShoulderLocal();
+            var angle = Quaternion.Euler(0f, 0f, Mathf.Atan2(_aim.y, _aim.x) * Mathf.Rad2Deg);
+            if (arm)
+            {
+                arm.transform.localPosition = shoulder;
+                arm.transform.localRotation = angle;
+            }
             if (bow)
             {
-                bow.transform.localPosition = Px.Local(bowOffsetPx.x, bowOffsetPx.y) + (Vector3)(_aim * Px.U(8f));
-                bow.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_aim.y, _aim.x) * Mathf.Rad2Deg);
+                bow.transform.localPosition = shoulder + _aim * Px.U(armLengthPx);
+                bow.transform.localRotation = angle;
             }
             if (sprite)
                 sprite.FlipH = _aim.x < 0f;
@@ -290,7 +308,7 @@ namespace SowShield
         void Shoot()
         {
             var go = new GameObject("Arrow");
-            go.transform.position = BowOrigin() + _aim * Px.U(14f);
+            go.transform.position = BowOrigin() + _aim * Px.U(armLengthPx + 6f);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = arrowSprite;
             sr.sortingOrder = bow ? bow.sortingOrder + 10 : 45;
