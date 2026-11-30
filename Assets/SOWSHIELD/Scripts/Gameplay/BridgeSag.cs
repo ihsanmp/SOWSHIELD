@@ -52,6 +52,11 @@ namespace SowShield
                     p.sprite.ExtraY = -Px.U(offset);
                 if (p.hpBar)
                     Shift(p.hpBar.transform, offset);
+                // Pemain versi memanah dan busurnya ikut turun seperti sprite asli.
+                if (p.archer)
+                    Shift(p.archer.transform, offset);
+                if (p.bowRig)
+                    Shift(p.bowRig, offset);
             }
             foreach (var enemy in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
             {

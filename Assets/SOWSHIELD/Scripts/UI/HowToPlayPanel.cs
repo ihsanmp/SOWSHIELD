@@ -42,7 +42,7 @@ namespace SowShield
             "<b>Right Click</b> or <b>RB</b><pos=52%>Switch sword / bow (aim with the mouse)\n" +
             "<b>P</b>, <b>Esc</b> or <b>Pause button</b><pos=52%>Pause menu (continue, settings)\n" +
             "<b>F11</b><pos=52%>Toggle fullscreen\n" +
-            "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack";
+            "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack, RB: bow, right stick: aim";
 
         public const string RightColumn =
             "<color=#ffd257><b>ENEMIES</b></color>\n" +

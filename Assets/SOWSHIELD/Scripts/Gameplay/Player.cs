@@ -45,15 +45,33 @@ namespace SowShield
 
         [Header("Busur (senjata kedua, gambar dari alat/buat_busur.py di proyek web)")]
         public SpriteRenderer bow;
+        [Tooltip("Wadah lengan, tangan, busur, dan panah terpasang (ikut diturunkan di jembatan oleh BridgeSag).")]
+        public Transform bowRig;
+        [Tooltip("Pemain versi memanah tanpa lengan menggantung; menggantikan sprite asli selama busur aktif.")]
+        public SpriteRenderer archer;
+        [Tooltip("Dua frame napas pemain versi memanah (diputar lebih cepat saat berjalan).")]
+        public Sprite[] archerFrames;
         [Tooltip("Lengan yang memegang busur (gambar asli pemain tidak punya pose memegang senjata).")]
         public SpriteRenderer arm;
+        [Tooltip("Lengan belakang yang menarik tali busur (di belakang badan, seperti pemanah dilihat dari samping).")]
+        public SpriteRenderer armBack;
+        [Tooltip("Tangan penarik yang tampil di depan, di tali busur.")]
+        public SpriteRenderer drawHand;
+        [Tooltip("Panah yang terpasang di busur selama siap ditembak.")]
+        public SpriteRenderer nockedArrow;
+        [Tooltip("Tali busur ada sekian piksel di belakang genggaman.")]
+        public float stringBackPx = 4f;
         public Sprite arrowSprite;
         public TMPro.TMP_Text weaponLabel;
         [Tooltip("Tengah bahu pemain (piksel). Lengan keluar dari bahu sisi depan (ke arah bidikan).")]
-        public Vector2 shoulderPx = new Vector2(3.33f, -5f);
+        public Vector2 shoulderPx = new Vector2(3.33f, -3f);
         public float shoulderSidePx = 5f;
         [Tooltip("Dari bahu ke tengah tangan, tempat busur dipegang (piksel).")]
         public float armLengthPx = 9.5f;
+        [Tooltip("Saat membidik ke atas bahu depan maju sekian piksel (penuh saat lurus ke atas) supaya busur tidak melintang di depan wajah.")]
+        public float upShoulderForwardPx = 3f;
+        [Tooltip("Saat membidik ke atas lengan memanjang sekian piksel (penuh saat lurus ke atas).")]
+        public float upArmExtraPx = 6f;
         public float arrowSpeedPx = 700f;
         public float bowCooldown = 0.55f;
         [Tooltip("Damage panah = atk x angka ini (paling kecil 1).")]
@@ -73,7 +91,9 @@ namespace SowShield
         Vector2 _aim = Vector2.right;
         bool _aimByStick;
         float _bowCooldownLeft;
+        float _archerTime;
         static Texture2D _crosshair;
+        bool _crosshairOn;
 
         void Awake()
         {
@@ -106,13 +126,16 @@ namespace SowShield
         {
             // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
             // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
-            if (PauseMenu.IsPaused || MathQuiz.BlocksInput || UpgradePanel.BlocksInput)
+            if (PauseMenu.IsPaused || MathQuiz.BlocksInput || UpgradePanel.BlocksInput || GameManager.GameEnded)
             {
+                // Menu, kuis, STATUS, dan layar akhir memakai kursor biasa.
+                SetCrosshair(false);
                 // Tombol yang ditekan selama jeda tidak dijalankan setelah permainan dilanjutkan.
                 _jumpQueued = false;
                 _attackQueued = false;
                 return;
             }
+            SetCrosshair(CurrentWeapon == Weapon.Bow);
             if (GameInput.SwitchWeaponPressed)
                 ToggleWeapon();
             if (CurrentWeapon == Weapon.Bow)
@@ -212,9 +235,31 @@ namespace SowShield
                 bow.enabled = isBow;
             if (arm)
                 arm.enabled = isBow;
+            if (armBack)
+                armBack.enabled = isBow;
+            if (drawHand)
+                drawHand.enabled = isBow;
+            if (archer)
+            {
+                archer.enabled = isBow;
+                var original = sprite ? sprite.GetComponent<SpriteRenderer>() : null;
+                if (original)
+                    original.enabled = !isBow;
+            }
+            if (nockedArrow)
+                nockedArrow.enabled = isBow && _bowCooldownLeft <= 0f;
             if (weaponLabel)
                 weaponLabel.text = (isBow ? "WEAPON: BOW" : "WEAPON: SWORD") + "   (Right-click / RB)";
-            if (isBow)
+            SetCrosshair(isBow);
+        }
+
+        /// <summary>Kursor tanda bidik selama busur aktif; kursor biasa di menu dan saat memakai pedang.</summary>
+        void SetCrosshair(bool on)
+        {
+            if (on == _crosshairOn)
+                return;
+            _crosshairOn = on;
+            if (on)
                 Cursor.SetCursor(Crosshair(), new Vector2(15f, 15f), CursorMode.Auto);
             else
                 Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
@@ -248,9 +293,21 @@ namespace SowShield
             return tex;
         }
 
-        /// <summary>Bahu sisi depan, relatif terhadap pemain (satuan dunia).</summary>
-        Vector2 ShoulderLocal() =>
-            Px.Local(shoulderPx.x + (_aim.x >= 0f ? shoulderSidePx : -shoulderSidePx), shoulderPx.y);
+        /// <summary>Bahu sisi depan (ke arah bidikan) atau belakang, relatif terhadap pemain (satuan dunia).</summary>
+        Vector2 ShoulderLocal(bool back = false)
+        {
+            var dir = _aim.x >= 0f ? 1f : -1f;
+            if (back)
+                return Px.Local(shoulderPx.x - dir * shoulderSidePx, shoulderPx.y);
+            // Bahu depan maju sedikit saat membidik ke atas.
+            return Px.Local(shoulderPx.x + dir * (shoulderSidePx + upShoulderForwardPx * AimUp()), shoulderPx.y);
+        }
+
+        /// <summary>Seberapa ke atas bidikan: 0 (datar atau ke bawah) sampai 1 (lurus ke atas).</summary>
+        float AimUp() => Mathf.Clamp01(_aim.y);
+
+        /// <summary>Panjang lengan depan (piksel); memanjang saat membidik ke atas.</summary>
+        float ArmLength() => armLengthPx + upArmExtraPx * AimUp();
 
         Vector2 BowOrigin() => (Vector2)transform.position + ShoulderLocal();
 
@@ -284,14 +341,40 @@ namespace SowShield
             {
                 arm.transform.localPosition = shoulder;
                 arm.transform.localRotation = angle;
+                arm.transform.localScale = new Vector3(ArmLength() / armLengthPx, 1f, 1f); // lengan baju memanjang
             }
+            var grip = shoulder + _aim * Px.U(ArmLength());
+            var stringPoint = grip - _aim * Px.U(stringBackPx);
             if (bow)
             {
-                bow.transform.localPosition = shoulder + _aim * Px.U(armLengthPx);
+                bow.transform.localPosition = grip;
                 bow.transform.localRotation = angle;
+            }
+            if (armBack)
+            {
+                // Tangan belakang di tali busur; lengannya mengarah dari bahu belakang ke tali.
+                var backDir = (stringPoint - ShoulderLocal(true)).normalized;
+                armBack.transform.localPosition = stringPoint - backDir * Px.U(armLengthPx);
+                armBack.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(backDir.y, backDir.x) * Mathf.Rad2Deg);
+            }
+            if (drawHand)
+                drawHand.transform.localPosition = stringPoint;
+            if (nockedArrow)
+            {
+                nockedArrow.transform.localPosition = stringPoint + _aim * Px.U(11f);
+                nockedArrow.transform.localRotation = angle;
+                nockedArrow.enabled = _bowCooldownLeft <= 0f;
             }
             if (sprite)
                 sprite.FlipH = _aim.x < 0f;
+            if (archer)
+            {
+                archer.flipX = _aim.x < 0f;
+                // Napas pelan saat diam, goyang lebih cepat saat berjalan (sama dengan web).
+                _archerTime += Time.deltaTime * (GameInput.Move != 0f ? 4f : 1f);
+                if (archerFrames != null && archerFrames.Length > 0)
+                    archer.sprite = archerFrames[(int)(_archerTime * 2f) % archerFrames.Length];
+            }
         }
 
         void HandleBow(float dt)
@@ -308,7 +391,7 @@ namespace SowShield
         void Shoot()
         {
             var go = new GameObject("Arrow");
-            go.transform.position = BowOrigin() + _aim * Px.U(armLengthPx + 6f);
+            go.transform.position = BowOrigin() + _aim * Px.U(ArmLength() + 6f);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = arrowSprite;
             sr.sortingOrder = bow ? bow.sortingOrder + 10 : 45;

@@ -1061,7 +1061,8 @@ namespace SowShield.EditorTools
                 Clip("attack", 8f, false, Frames("Ply1.1/attack2/a1.2.png", "Ply1.1/attack2/a2.2.png", "Ply1.1/attack2/a3.2.png", "Ply1.1/attack2/a1.2.png")),
                 Clip("idle", 6f, true, Frames("Ply1.1/idle2/i1.png", "Ply1.1/idle2/i2.png", "Ply1.1/idle2/i3.png", "Ply1.1/idle2/i4.png")),
                 Clip("jump", 6f, false, Frames("Ply1.1/jump2/j1.1.png", "Ply1.1/jump2/j2.2.png", "Ply1.1/jump2/j3.1.png", "Ply1.1/jump2/j4.1.png")),
-                Clip("run", 10f, false, Frames("Ply1.1/run2/r1.png", "Ply1.1/run2/r2.png", "Ply1.1/run2/r3.png", "Ply1.1/run2/r4.png")));
+                // Jalan: gambar diam dengan kaki bergerak (alat/buat_jalan.py di proyek web); gambar run2 bawaan karakternya lebih besar.
+                Clip("run", 10f, false, Frames("Ply1.1/walk/walk_0.png", "Ply1.1/walk/walk_1.png", "Ply1.1/walk/walk_2.png", "Ply1.1/walk/walk_3.png")));
             var hearts = Go("HpBar", player.transform).AddComponent<HeartBar>();
             hearts.heartFull = S("Health bar/Hp full.png");
             hearts.heartEmpty = S("Health bar/Hp empty.png");
@@ -1082,10 +1083,25 @@ namespace SowShield.EditorTools
             p.hitMonsterClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_monster.wav");
             p.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_sakit.wav");
             // Busur (senjata kedua): tersembunyi sampai pemain menggantinya dengan klik kanan / RB.
-            p.bow = SpriteNode(player.transform, "Bow", 3f, -10f, 1f, 1f, S("Weapons/bow.png"), OrderPlayer + 2);
+            // Wadah lengan, tangan, busur, dan panah terpasang; ikut diturunkan di jembatan (BridgeSag).
+            p.bowRig = Go("BowRig", player.transform).transform;
+            p.bow = SpriteNode(p.bowRig, "Bow", 3f, -10f, 1f, 1f, S("Weapons/bow.png"), OrderPlayer + 2);
             p.bow.enabled = false;
-            p.arm = SpriteNode(player.transform, "BowArm", 3f, -5f, 1f, 1f, S("Weapons/arm.png"), OrderPlayer + 1);
+            // Pemain versi memanah (tanpa lengan menggantung, alat/buat_pemanah.py di proyek web): menggantikan sprite
+            // asli selama busur aktif, posisi dan ukuran sama (228x595 x (0.085, 0.114) = 20x68 x (0.969, 0.9975)).
+            p.archer = SpriteNode(player.transform, "Archer", 3.33f, -11f, 0.969f, 0.9975f, S("Weapons/archer_0.png"), OrderPlayer);
+            p.archer.enabled = false;
+            p.archerFrames = new[] { S("Weapons/archer_0.png"), S("Weapons/archer_1.png") };
+            p.arm = SpriteNode(p.bowRig, "BowArm", 3f, -3f, 1f, 1f, S("Weapons/arm.png"), OrderPlayer + 1);
             p.arm.enabled = false;
+            // Pose memanah dua tangan: lengan penarik di belakang badan, hanya tangannya yang tampil di tali;
+            // panah terpasang selama siap ditembak.
+            p.armBack = SpriteNode(p.bowRig, "BowArmBack", 3f, -3f, 1f, 1f, S("Weapons/arm.png"), OrderPlayer - 1);
+            p.armBack.enabled = false;
+            p.drawHand = SpriteNode(p.bowRig, "BowHand", 3f, -3f, 1f, 1f, S("Weapons/hand.png"), OrderPlayer + 4);
+            p.drawHand.enabled = false;
+            p.nockedArrow = SpriteNode(p.bowRig, "NockedArrow", 3f, -5f, 1f, 1f, S("Weapons/arrow.png"), OrderPlayer + 3);
+            p.nockedArrow.enabled = false;
             p.arrowSprite = S("Weapons/arrow.png");
 
             // Spawner
