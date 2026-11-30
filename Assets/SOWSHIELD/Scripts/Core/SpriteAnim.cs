@@ -120,6 +120,17 @@ namespace SowShield
 
         public void Stop() => _playing = false;
 
+        /// <summary>Mengganti gambar frame di semua clip (mis. baju zirah pemain). Animasi yang sedang berjalan,
+        /// termasuk serangan, tidak terputus.</summary>
+        public void SwapSprites(IReadOnlyDictionary<Sprite, Sprite> map)
+        {
+            foreach (var c in clips)
+                for (var i = 0; i < c.frames.Length; i++)
+                    if (c.frames[i] && map.TryGetValue(c.frames[i], out var s))
+                        c.frames[i] = s;
+            Apply();
+        }
+
         void Update()
         {
             if (!_playing || _clip == null || _clip.frames.Length == 0)

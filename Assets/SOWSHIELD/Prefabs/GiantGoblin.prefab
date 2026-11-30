@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 40
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: e8cfe8c57b7388d4eb4a149e32dfbb79, type: 3}
+  m_Sprite: {fileID: 21300000, guid: a4665edad131b4f478b25a9df07ba8d9, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -109,26 +109,26 @@ MonoBehaviour:
     fps: 12
     loop: 0
     frames:
-    - {fileID: 21300000, guid: f465d545d8df7eb40b0290ad312efa87, type: 3}
-    - {fileID: 21300000, guid: d7bb66bedceb30f49b321ce03a3c69b6, type: 3}
-    - {fileID: 21300000, guid: bfebd091ecb56564e9a2fbbfc770b8f7, type: 3}
-    - {fileID: 21300000, guid: 0abc53f3a499c23478aee95536a12a8f, type: 3}
-    - {fileID: 21300000, guid: 407f4cce6c53a3440af6491880952e82, type: 3}
-    - {fileID: 21300000, guid: 0c452746d954c584db126eb11e8b4ee9, type: 3}
-    - {fileID: 21300000, guid: c7724d5faf6aee5438e46e26210079f7, type: 3}
-    - {fileID: 21300000, guid: 4d72f49eecc8acf4caf01a01e7665323, type: 3}
+    - {fileID: 21300000, guid: 0e1ab9905d96e3f45b3482dbbbeb3a3e, type: 3}
+    - {fileID: 21300000, guid: aa50a130a68d7744fade1cbd8e1d89f4, type: 3}
+    - {fileID: 21300000, guid: 1a86e1de33f9e774fbfcc555de893bc6, type: 3}
+    - {fileID: 21300000, guid: 0676d16c5aecb2d4681b3f82ddb3191a, type: 3}
+    - {fileID: 21300000, guid: bcc6cbe666510d740b6ac06de7d4f467, type: 3}
+    - {fileID: 21300000, guid: f9312c09174270742b300db91b2e1999, type: 3}
+    - {fileID: 21300000, guid: fb917b759c29d46488df1711acc699ed, type: 3}
+    - {fileID: 21300000, guid: 4d29d9ba116137d4a91aea140780dc2b, type: 3}
   - name: run
     fps: 10
     loop: 1
     frames:
-    - {fileID: 21300000, guid: e8cfe8c57b7388d4eb4a149e32dfbb79, type: 3}
-    - {fileID: 21300000, guid: 075526659475d114187f64994b837f6f, type: 3}
-    - {fileID: 21300000, guid: 36475dc2568822e4d8a03e3c452113c6, type: 3}
-    - {fileID: 21300000, guid: 8c45098bed9454046aac2551f3bd61d1, type: 3}
-    - {fileID: 21300000, guid: aee83b6fe749a5e49a6cae889c2b4395, type: 3}
-    - {fileID: 21300000, guid: d493404b70db92346bb5cca0f7f53fcb, type: 3}
-    - {fileID: 21300000, guid: 3ede8ec5a51387b419171d3a48924d6a, type: 3}
-    - {fileID: 21300000, guid: 1147ef51afeb4e649a7138d6dfe2345a, type: 3}
+    - {fileID: 21300000, guid: a4665edad131b4f478b25a9df07ba8d9, type: 3}
+    - {fileID: 21300000, guid: 2a1e922afdaad404d8071597eded6186, type: 3}
+    - {fileID: 21300000, guid: 763ffe84a6b0ed14f8b73b42d1c9e9db, type: 3}
+    - {fileID: 21300000, guid: b3987ea51d2d0b044b7bedd8a00b0a4f, type: 3}
+    - {fileID: 21300000, guid: 115c975cd430d6f41a4e84350d5201fc, type: 3}
+    - {fileID: 21300000, guid: 563f6ef77bc89584ea981d906c7cf10e, type: 3}
+    - {fileID: 21300000, guid: be6a77f2f67627a4d88644cc75b7d4d9, type: 3}
+    - {fileID: 21300000, guid: ad235d155b8c4ef429adac046b757abb, type: 3}
   startAnimation: run
   playOnStart: 0
   speedScale: 1

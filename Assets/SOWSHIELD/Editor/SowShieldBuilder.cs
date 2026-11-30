@@ -161,7 +161,7 @@ namespace SowShield.EditorTools
                 settings.spriteAlignment = (int)SpriteAlignment.Center;
                 if (rel.StartsWith("En2/") || rel.StartsWith("Flag/") || rel == "Background/tanah_gameplay.png")
                     settings.spriteAlignment = (int)SpriteAlignment.TopLeft;
-                if (rel == "Weapons/arm.png") // berputar di pangkal lengan (bahu)
+                if (rel == "Weapons/arm.png" || rel == "Weapons/arm_armor.png") // berputar di pangkal lengan (bahu)
                     settings.spriteAlignment = (int)SpriteAlignment.LeftCenter;
                 settings.spriteBorder = Vector4.zero;
                 if (rel == "UI/panel_brown.png")
@@ -488,7 +488,8 @@ namespace SowShield.EditorTools
         }
 
         /// <summary>
-        /// Boss level 10: Giant Goblin (goblin aset CC0 LuizMelo, frame 150x150 dengan kaki di y=101, diperbesar 3,5x).
+        /// Boss level 10: Giant Goblin (goblin aset CC0 LuizMelo, frame 150x150 dengan kaki di y=101, diperbesar 3,5x;
+        /// kulit merah tua dan baju besi gelap supaya beda dengan goblin kecil, alat/monster_art.py di proyek web).
         /// Badan, jangkauan serang, dan jarak ke kandang lebih besar; pukulan mendarat saat tebasan berputar
         /// (frame ke-7 dari 8 pada 12 fps). Sama dengan enemy_3.gd (_become_giant_goblin) di web.
         /// </summary>
@@ -500,8 +501,8 @@ namespace SowShield.EditorTools
             Box(root, 22f, feetY - 62.5f, 90f, 125f);
             var sr = SpriteNode(root.transform, "AnimatedSprite2D", 22f, feetY - (101f - 75f) * scale, scale, scale, null, OrderEnemy);
             var anim = Animate(sr, "run", false, false,
-                Clip("attack", 12f, false, MonsterFrames("goblin", "attack")),
-                Clip("run", 10f, true, MonsterFrames("goblin", "run")));
+                Clip("attack", 12f, false, MonsterFrames("giant_goblin", "attack")),
+                Clip("run", 10f, true, MonsterFrames("giant_goblin", "run")));
             var boss = root.AddComponent<BossEnemy>();
             boss.animatedSprite = anim;
             boss.attackTimer = Timer(root, 1f, true, false);
@@ -1103,6 +1104,17 @@ namespace SowShield.EditorTools
             p.nockedArrow = SpriteNode(p.bowRig, "NockedArrow", 3f, -5f, 1f, 1f, S("Weapons/arrow.png"), OrderPlayer + 3);
             p.nockedArrow.enabled = false;
             p.arrowSprite = S("Weapons/arrow.png");
+            // Armor (upgrade Defense): pasangan gambar biasa -> ber-armor, nama file sama di Ply1.1/armor
+            // (alat/buat_armor.py di proyek web).
+            var armorPairs = panim.clips.SelectMany(c => c.frames).Concat(p.archerFrames)
+                .Where(s => s).Distinct()
+                .Select(s => (normal: s, armored: AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Ply1.1/armor/" + Path.GetFileName(AssetDatabase.GetAssetPath(s)))))
+                .Where(t => t.armored)
+                .ToList();
+            p.armorFrom = armorPairs.Select(t => t.normal).ToArray();
+            p.armorTo = armorPairs.Select(t => t.armored).ToArray();
+            p.armArmorSprite = S("Weapons/arm_armor.png");
+            Debug.Log($"[SOWSHIELD] Armor: {armorPairs.Count} gambar pemain punya versi ber-armor");
 
             // Spawner
             var spawnerGo = Go("EnemySpawner", main);
@@ -1128,7 +1140,7 @@ namespace SowShield.EditorTools
             var kill = TextAt(hud, "KillScore", "0", 56f, 21f, 51f, 23f, 16f, Color.white);
             ImageAt(hud, "CoinIcon", S("Coin/c1.png"), 10f, 60f, 25f, 25f);
             var score = TextAt(hud, "ScoreLabel", "0", 42f, 54f, 114f, 33f, 16f, Color.white, TextAlignmentOptions.MidlineLeft);
-            p.weaponLabel = TextAt(hud, "WeaponLabel", "WEAPON: SWORD   (Right-click / RB)", 12f, 90f, 320f, 20f, 13f, Yellow,
+            p.weaponLabel = TextAt(hud, "WeaponLabel", "WEAPON: SWORD", 12f, 90f, 320f, 20f, 13f, Yellow,
                 TextAlignmentOptions.MidlineLeft);
             p.weaponLabel.GetComponent<TextOutline>().outlineWidth = 0.3f;
             // Ikon matahari + angka hari diganti progress bar 10 level di tengah atas.

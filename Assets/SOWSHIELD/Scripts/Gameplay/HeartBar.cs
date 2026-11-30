@@ -11,6 +11,7 @@ namespace SowShield
     /// - Barisan hati selalu di tengah kepala pemain.
     /// Hati buatan builder (<see cref="hearts"/>) dipakai sebagai contoh posisi, ukuran, dan urutan gambar;
     /// slot hati tambahan dibuat saat dibutuhkan.
+    /// Bar armor (upgrade Defense) tampil tepat di atas hati, selebar barisan hati, dengan ikon perisai kecil.
     /// </summary>
     public class HeartBar : MonoBehaviour
     {
@@ -27,6 +28,18 @@ namespace SowShield
         Vector3 _scale;
         readonly List<SpriteRenderer> _bases = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> _overlays = new List<SpriteRenderer>();
+        int _armorNow, _armorMax;
+        float _left, _total;
+        static Sprite _pixel;
+        SpriteRenderer _barBorder, _barBack, _barFill, _barShine;
+        readonly List<SpriteRenderer> _shieldEdge = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _shieldFill = new List<SpriteRenderer>();
+        static readonly Color32 Dark = new Color32(0x3a, 0x1a, 0x08, 0xff);
+        static readonly Color32 Empty = new Color32(0x2c, 0x31, 0x3a, 0xff);
+        static readonly Color32 Steel = new Color32(0x9f, 0xc3, 0xe6, 0xff);
+        static readonly Color32 Shine = new Color32(0xe2, 0xee, 0xf8, 0xff);
+        static readonly int[,] ShieldEdgeRows = { { 0, 5 }, { 0, 5 }, { 0, 5 }, { 1, 3 }, { 1, 3 }, { 2, 1 } };
+        static readonly int[,] ShieldFillRows = { { 1, 3 }, { 1, 3 }, { 2, 1 } };
 
         void Awake() => Setup();
 
@@ -110,6 +123,8 @@ namespace SowShield
             EnsureSlots(count);
             var total = halvesMax * _heartW / 2f + (count - 1) * _gap;
             var x = _centerX - total / 2f;
+            _left = x;
+            _total = total;
             for (var i = 0; i < _bases.Count; i++)
             {
                 var baseR = _bases[i];
@@ -141,6 +156,79 @@ namespace SowShield
                     over.enabled = false;
                     x += _heartW / 2f + _gap;
                 }
+            }
+            UpdateArmor();
+        }
+
+        public void SetArmor(int now, int max)
+        {
+            _armorMax = Mathf.Max(max, 0);
+            _armorNow = Mathf.Clamp(now, 0, _armorMax);
+            UpdateArmor();
+        }
+
+        static Sprite Pixel()
+        {
+            if (_pixel)
+                return _pixel;
+            var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            tex.SetPixel(0, 0, Color.white);
+            tex.Apply();
+            _pixel = Sprite.Create(tex, new Rect(0, 0, 1, 1), Vector2.zero, 1f);
+            return _pixel;
+        }
+
+        SpriteRenderer Block(string name, int orderOffset, Color color)
+        {
+            var sr = NewRenderer(hearts[0], name, orderOffset);
+            sr.sprite = Pixel();
+            sr.color = color;
+            return sr;
+        }
+
+        /// <summary>Kotak dengan kiri-bawah (x, y) dan ukuran (w, h) dalam satuan lokal bar hati.</summary>
+        static void Place(SpriteRenderer sr, float x, float y, float w, float h, bool on)
+        {
+            sr.transform.localPosition = new Vector3(x, y, 0f);
+            sr.transform.localScale = new Vector3(w, h, 1f);
+            sr.enabled = on && w > 0f && h > 0f;
+        }
+
+        void UpdateArmor()
+        {
+            Setup();
+            if (!_ready)
+                return;
+            if (_barBorder == null)
+            {
+                _barBorder = Block("ArmorBorder", 2, Dark);
+                _barBack = Block("ArmorBack", 3, Empty);
+                _barFill = Block("ArmorFill", 4, Steel);
+                _barShine = Block("ArmorShine", 5, Shine);
+                for (var r = 0; r < ShieldEdgeRows.GetLength(0); r++)
+                    _shieldEdge.Add(Block("ShieldEdge" + r, 2, Dark));
+                for (var r = 0; r < ShieldFillRows.GetLength(0); r++)
+                    _shieldFill.Add(Block("ShieldFill" + r, 3, Steel));
+            }
+            var show = _armorMax > 0;
+            var heartH = heartFull.bounds.size.y * _scale.y;
+            var barH = Px.U(3f);
+            var y = _y + heartH / 2f + Px.U(2f); // bawah bar, 2 px di atas hati
+            Place(_barBorder, _left - Px.U(1f), y - Px.U(1f), _total + Px.U(2f), barH + Px.U(2f), show);
+            Place(_barBack, _left, y, _total, barH, show);
+            var fill = show ? _total * _armorNow / _armorMax : 0f;
+            Place(_barFill, _left, y, fill, barH, show);
+            Place(_barShine, _left, y + barH - Px.U(1f), fill, Px.U(1f), show);
+            // Perisai 5x6 di kiri bar: garis tepi gelap, isi baja (gelap bila armor habis).
+            var sx = _left - Px.U(8f);
+            var top = y + barH / 2f + Px.U(3f);
+            for (var r = 0; r < _shieldEdge.Count; r++)
+                Place(_shieldEdge[r], sx + Px.U(ShieldEdgeRows[r, 0]), top - Px.U(r + 1), Px.U(ShieldEdgeRows[r, 1]), Px.U(1f), show);
+            top -= Px.U(1f);
+            for (var r = 0; r < _shieldFill.Count; r++)
+            {
+                _shieldFill[r].color = _armorNow > 0 ? Steel : Empty;
+                Place(_shieldFill[r], sx + Px.U(ShieldFillRows[r, 0]), top - Px.U(r + 1), Px.U(ShieldFillRows[r, 1]), Px.U(1f), show);
             }
         }
     }

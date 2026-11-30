@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -77,7 +78,20 @@ namespace SowShield
         [Tooltip("Damage panah = atk x angka ini (paling kecil 1).")]
         public float bowDamageScale = 0.6f;
 
+        [Header("Armor dari upgrade Defense (sama dengan web)")]
+        [Tooltip("Ketahanan armor per upgrade Defense. Serangan musuh mengurangi armor dulu, baru nyawa.")]
+        public int armorPerPoint = 10;
+        [Tooltip("Gambar pemain biasa dan pasangan ber-armor-nya, urutan sama (alat/buat_armor.py di proyek web).")]
+        public Sprite[] armorFrom;
+        public Sprite[] armorTo;
+        [Tooltip("Lengan memanah berlengan baju zirah.")]
+        public Sprite armArmorSprite;
+
         public Weapon CurrentWeapon { get; private set; }
+        public int ArmorMax { get; private set; }
+        public int ArmorNow { get; private set; }
+        bool _armorWorn;
+        Sprite _armNormal;
 
         public int CurrentHp { get; private set; }
 
@@ -249,7 +263,7 @@ namespace SowShield
             if (nockedArrow)
                 nockedArrow.enabled = isBow && _bowCooldownLeft <= 0f;
             if (weaponLabel)
-                weaponLabel.text = (isBow ? "WEAPON: BOW" : "WEAPON: SWORD") + "   (Right-click / RB)";
+                weaponLabel.text = isBow ? "WEAPON: BOW" : "WEAPON: SWORD"; // tombol ganti senjata ada di HOW TO PLAY
             SetCrosshair(isBow);
         }
 
@@ -465,6 +479,21 @@ namespace SowShield
             var reduced = (int)(amount * reduction);
             if (reduced < 1)
                 reduced = 1;
+            if (ArmorNow > 0)
+            {
+                // Armor menahan serangan lebih dulu; sisanya (bila armor habis) mengenai nyawa.
+                var absorbed = Mathf.Min(ArmorNow, reduced);
+                ArmorNow -= absorbed;
+                reduced -= absorbed;
+                UpdateArmorLook();
+                ShowArmor();
+                if (reduced <= 0)
+                {
+                    PlaySfx(hitClip, 0.63f);
+                    Debug.Log($"Armor menahan serangan: -{absorbed} (sisa {ArmorNow}/{ArmorMax})");
+                    return;
+                }
+            }
             CurrentHp -= reduced;
             if (hpBar)
                 hpBar.SetHp(CurrentHp);
@@ -501,7 +530,62 @@ namespace SowShield
                     break;
                 case "armor":
                     armor += value;
+                    // Tiap upgrade Defense: armor makin kuat, dan tambahannya langsung terisi.
+                    ArmorMax += armorPerPoint;
+                    ArmorNow = Mathf.Min(ArmorNow + armorPerPoint, ArmorMax);
+                    UpdateArmorLook();
+                    ShowArmor();
                     break;
+            }
+        }
+
+        /// <summary>Dipanggil GameManager saat lanjut ke level berikutnya: armor penuh lagi.</summary>
+        public void RefillArmor()
+        {
+            ArmorNow = ArmorMax;
+            UpdateArmorLook();
+            ShowArmor();
+        }
+
+        void ShowArmor()
+        {
+            if (hpBar)
+                hpBar.SetArmor(ArmorNow, ArmorMax);
+        }
+
+        /// <summary>Baju zirah tampil selama armor masih ada (gambar diganti per frame, animasi tidak terputus).</summary>
+        void UpdateArmorLook()
+        {
+            var worn = ArmorNow > 0;
+            if (worn == _armorWorn)
+                return;
+            _armorWorn = worn;
+            if (armorFrom == null || armorTo == null)
+                return;
+            var map = new Dictionary<Sprite, Sprite>();
+            for (var i = 0; i < Mathf.Min(armorFrom.Length, armorTo.Length); i++)
+            {
+                var from = worn ? armorFrom[i] : armorTo[i];
+                var to = worn ? armorTo[i] : armorFrom[i];
+                if (from && to)
+                    map[from] = to;
+            }
+            if (sprite)
+                sprite.SwapSprites(map);
+            if (archerFrames != null)
+                for (var i = 0; i < archerFrames.Length; i++)
+                    if (archerFrames[i] && map.TryGetValue(archerFrames[i], out var s))
+                        archerFrames[i] = s;
+            if (archer && archer.sprite && map.TryGetValue(archer.sprite, out var current))
+                archer.sprite = current;
+            if (armArmorSprite && arm)
+            {
+                if (!_armNormal)
+                    _armNormal = arm.sprite;
+                var armSprite = worn ? armArmorSprite : _armNormal;
+                arm.sprite = armSprite;
+                if (armBack)
+                    armBack.sprite = armSprite;
             }
         }
 

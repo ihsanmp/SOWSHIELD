@@ -133,6 +133,9 @@ namespace SowShield
             }
             AskHeal();
             DayCount += 1;
+            // Armor dari upgrade Defense penuh lagi di level baru.
+            if (player)
+                player.RefillArmor();
             StartCoroutine(ShowDay(DayCount));
         }
 

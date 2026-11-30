@@ -53,7 +53,7 @@ namespace SowShield
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
             "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Each upgrade costs more.\n" +
             "•  The game is paused while STATUS is open; upgrades need no math question.\n" +
-            "•  Each Defense point cuts the damage you take by 5% (up to 50%).\n\n" +
+            "•  Each Defense point cuts the damage you take by 5% (up to 50%) and gives <b>armor</b> (+10): enemy hits wear the armor down before your hearts. Armor is full again at each new level.\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +
             "Top left: kills and coins. Top center: level progress. Top right: pause menu and STATUS.";
     }
