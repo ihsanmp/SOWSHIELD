@@ -6,7 +6,7 @@ namespace SowShield
     /// <summary>
     /// Progress bar 10 level di tengah atas layar (sama dengan versi web, modifikasi/level_bar.gd).
     /// Tiap kotak = satu level: yang selesai berwarna emas, level sekarang terisi sesuai musuh yang sudah
-    /// dikalahkan dan diberi bingkai putih, level boss (5 dan 10) berbingkai merah dengan ikon boss.
+    /// dikalahkan dan diberi bingkai putih, level boss (5 dan 10) berbingkai merah (tanpa gambar boss).
     /// Di bawahnya: "LEVEL 3 / 10 · Enemies left: 4" (merah dengan "BOSS!" di level boss).
     /// Bagian-bagiannya dibuat oleh SowShieldBuilder; diisi GameManager lewat SetProgress().
     /// </summary>

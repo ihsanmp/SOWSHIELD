@@ -6,6 +6,8 @@ namespace SowShield
     /// <summary>
     /// Port dari Player1.tres.gd. Semua angka dalam piksel Godot per detik, dikonversi lewat Px.
     /// Kontrol: A/D atau panah = jalan, W/↑/Space = lompat, J/X/klik kiri = serang (tahan untuk terus menyerang).
+    /// Klik kanan / RB mengganti pedang &lt;-&gt; busur. Busur dibidik dengan kursor (gamepad: stik kanan, tanpa stik ke
+    /// arah hadap); tombol serang menembakkan panah (Arrow). Sama dengan versi web (Player1.tres.gd).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class Player : MonoBehaviour
@@ -35,6 +37,25 @@ namespace SowShield
         public AudioClip hitMonsterClip;
         public AudioClip hurtClip;
 
+        public enum Weapon
+        {
+            Sword,
+            Bow
+        }
+
+        [Header("Busur (senjata kedua, gambar dari alat/buat_busur.py di proyek web)")]
+        public SpriteRenderer bow;
+        public Sprite arrowSprite;
+        public TMPro.TMP_Text weaponLabel;
+        [Tooltip("Titik busur dan asal panah: dada pemain (piksel).")]
+        public Vector2 bowOffsetPx = new Vector2(3f, -10f);
+        public float arrowSpeedPx = 700f;
+        public float bowCooldown = 0.55f;
+        [Tooltip("Damage panah = atk x angka ini (paling kecil 1).")]
+        public float bowDamageScale = 0.6f;
+
+        public Weapon CurrentWeapon { get; private set; }
+
         public int CurrentHp { get; private set; }
 
         Rigidbody2D _body;
@@ -44,6 +65,10 @@ namespace SowShield
         bool _gameOver;
         bool _regenActive;
         float _regenLeft;
+        Vector2 _aim = Vector2.right;
+        bool _aimByStick;
+        float _bowCooldownLeft;
+        static Texture2D _crosshair;
 
         void Awake()
         {
@@ -62,7 +87,10 @@ namespace SowShield
             }
             if (sprite)
                 sprite.Finished += OnAnimatedSpriteAnimationFinished;
+            UpdateWeaponUI();
         }
+
+        void OnDestroy() => Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
 
         bool IsOnFloor() => _body.IsTouching(_floorFilter);
 
@@ -80,6 +108,10 @@ namespace SowShield
                 _attackQueued = false;
                 return;
             }
+            if (GameInput.SwitchWeaponPressed)
+                ToggleWeapon();
+            if (CurrentWeapon == Weapon.Bow)
+                UpdateAim();
             if (GameInput.JumpPressed)
                 _jumpQueued = true;
             if (GameInput.AttackHeld)
@@ -102,7 +134,10 @@ namespace SowShield
             var velocity = _body.linearVelocity;
             HandleMovement(ref velocity, dt);
             HandleJump(ref velocity);
-            HandleAttack();
+            if (CurrentWeapon == Weapon.Bow)
+                HandleBow(dt);
+            else
+                HandleAttack();
             _body.linearVelocity = velocity;
             attackArea.Step(transform, _body);
         }
@@ -150,6 +185,135 @@ namespace SowShield
                 PlaySfx(swingClip, 0.4f);
             }
             _attackQueued = false;
+        }
+
+        // ------------------------------------------------------------------ busur
+
+        void ToggleWeapon()
+        {
+            CurrentWeapon = CurrentWeapon == Weapon.Sword ? Weapon.Bow : Weapon.Sword;
+            if (CurrentWeapon == Weapon.Bow && sprite && sprite.Animation == "attack")
+            {
+                attackArea.Monitoring = false;
+                sprite.Play("idle");
+            }
+            UpdateWeaponUI();
+        }
+
+        void UpdateWeaponUI()
+        {
+            var isBow = CurrentWeapon == Weapon.Bow;
+            if (bow)
+                bow.enabled = isBow;
+            if (weaponLabel)
+                weaponLabel.text = (isBow ? "WEAPON: BOW" : "WEAPON: SWORD") + "   (Right-click / RB)";
+            if (isBow)
+                Cursor.SetCursor(Crosshair(), new Vector2(15f, 15f), CursorMode.Auto);
+            else
+                Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+        }
+
+        /// <summary>Kursor bidik 31x31: tanda tambah krem dengan garis tepi gelap dan titik tengah kosong.</summary>
+        static Texture2D Crosshair()
+        {
+            if (_crosshair != null)
+                return _crosshair;
+            const int size = 31, mid = 15;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var clear = new Color(0f, 0f, 0f, 0f);
+            var dark = new Color32(0x3a, 0x1a, 0x08, 0xff);
+            var light = new Color32(0xff, 0xf1, 0xd0, 0xff);
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x < size; x++)
+                    tex.SetPixel(x, y, clear);
+            for (var i = 3; i < size - 3; i++)
+            {
+                if (Mathf.Abs(i - mid) < 4)
+                    continue;
+                for (var t = -2; t <= 2; t++)
+                {
+                    tex.SetPixel(i, mid + t, Mathf.Abs(t) == 2 ? dark : light);
+                    tex.SetPixel(mid + t, i, Mathf.Abs(t) == 2 ? dark : light);
+                }
+            }
+            tex.Apply();
+            _crosshair = tex;
+            return tex;
+        }
+
+        Vector2 BowOrigin() => (Vector2)transform.position + (Vector2)Px.Local(bowOffsetPx.x, bowOffsetPx.y);
+
+        void UpdateAim()
+        {
+            var stick = GameInput.AimStick;
+            if (stick.magnitude > 0.35f)
+            {
+                _aim = stick.normalized;
+                _aimByStick = true;
+            }
+            else
+            {
+                if (GameInput.MouseMoved)
+                    _aimByStick = false;
+                if (!_aimByStick && Camera.main != null)
+                {
+                    var world = (Vector2)Camera.main.ScreenToWorldPoint(GameInput.MouseScreen);
+                    var toMouse = world - BowOrigin();
+                    if (toMouse.magnitude > Px.U(4f))
+                        _aim = toMouse.normalized;
+                }
+                else if (_aimByStick && GameInput.Move != 0f)
+                {
+                    _aim = new Vector2(GameInput.Move, 0f);
+                }
+            }
+            if (bow)
+            {
+                bow.transform.localPosition = Px.Local(bowOffsetPx.x, bowOffsetPx.y) + (Vector3)(_aim * Px.U(8f));
+                bow.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_aim.y, _aim.x) * Mathf.Rad2Deg);
+            }
+            if (sprite)
+                sprite.FlipH = _aim.x < 0f;
+        }
+
+        void HandleBow(float dt)
+        {
+            _bowCooldownLeft = Mathf.Max(_bowCooldownLeft - dt, 0f);
+            if (_attackQueued && _bowCooldownLeft <= 0f)
+            {
+                _bowCooldownLeft = bowCooldown;
+                Shoot();
+            }
+            _attackQueued = false;
+        }
+
+        void Shoot()
+        {
+            var go = new GameObject("Arrow");
+            go.transform.position = BowOrigin() + _aim * Px.U(14f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = arrowSprite;
+            sr.sortingOrder = bow ? bow.sortingOrder + 10 : 45;
+            var arrow = go.AddComponent<Arrow>();
+            arrow.velocity = _aim * Px.U(arrowSpeedPx);
+            arrow.damage = Mathf.Max(1, Mathf.FloorToInt(atk * bowDamageScale + 0.5f));
+            arrow.shooter = this;
+            if (sfxSource && swingClip)
+            {
+                sfxSource.pitch = Random.Range(1.3f, 1.45f);
+                sfxSource.PlayOneShot(swingClip, 0.4f * GameSettings.Sfx / 100f);
+            }
+        }
+
+        /// <summary>Dipanggil Arrow saat panah mengenai musuh: suara kena sesuai jenis musuh.</summary>
+        public void OnArrowHit(EnemyBase enemy)
+        {
+            if (enemy.monster)
+                PlaySfx(hitMonsterClip, 0.7f);
+            else if (enemy.armored)
+                PlaySfx(hitClip, 0.63f);
+            else
+                PlaySfx(hitFleshClip, 0.7f);
         }
 
         void OnAnimatedSpriteAnimationFinished()

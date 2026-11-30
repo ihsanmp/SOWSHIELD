@@ -7,7 +7,8 @@ namespace SowShield
     /// <summary>
     /// Port dari upgrade_panel.gd, dengan perubahan (sama dengan versi web):
     /// - Judul panel "STATUS" (gambar status_panel.png, aslinya bertuliskan "SETTINGS").
-    /// - Biaya upgrade ditampilkan di bawah tiap tombol dan naik seiring hari (GameManager.UpgradeCost);
+    /// - Biaya upgrade ditampilkan di bawah tiap tombol dan naik per status setiap kali status itu di-upgrade
+    ///   (StatCost: 1 koin + 1 per upgrade sebelumnya, tampil x10), bukan berdasarkan hari;
     ///   nilai koin saat ini ditampilkan di bawah BACK.
     /// - Semua upgrade (termasuk Health) langsung berlaku tanpa kuis matematika; kuis hanya muncul
     ///   di antara hari untuk memulihkan HP (GameManager.AskHeal).
@@ -98,12 +99,24 @@ namespace SowShield
             _messageUntil = Time.unscaledTime + 2f;
         }
 
+        /// <summary>
+        /// Biaya (dalam koin) status itu: 1 koin untuk upgrade pertama, naik 1 koin setiap kali status yang sama
+        /// di-upgrade (tampil 10, 20, 30, ...). Tiap status dihitung terpisah (sama dengan web, stat_cost).
+        /// </summary>
+        public int StatCost(string statName) => 1 + statName switch
+        {
+            "atk" => _atkPoint,
+            "max_hp" => _hpPoint,
+            "armor" => _armorPoint,
+            _ => 0
+        };
+
         void TryUpgrade(string statName)
         {
             var main = GameManager.Instance;
             if (main == null)
                 return;
-            var cost = main.UpgradeCost();
+            var cost = StatCost(statName);
             if (!CanUpgrade(statName))
             {
                 Flash("Already at max!");
@@ -124,7 +137,7 @@ namespace SowShield
             var main = GameManager.Instance;
             if (main == null)
                 return;
-            var cost = main.UpgradeCost();
+            var cost = StatCost(statName);
             if (main.Coin < cost || !CanUpgrade(statName))
                 return;
             main.Coin -= cost;
@@ -158,13 +171,12 @@ namespace SowShield
             var main = GameManager.Instance;
             if (main == null)
                 return;
-            var cost = main.UpgradeCost();
             for (var i = 0; i < Stats.Length && i < costLabels.Length; i++)
                 if (costLabels[i])
-                    costLabels[i].text = CanUpgrade(Stats[i]) ? $"Cost: {cost * 10}" : "MAX";
+                    costLabels[i].text = CanUpgrade(Stats[i]) ? $"Cost: {StatCost(Stats[i]) * 10}" : "MAX";
             if (infoLabel && Time.unscaledTime >= _messageUntil)
             {
-                infoLabel.text = $"Coin value now: +{main.CoinReward() * 10}\nPrices rise over time";
+                infoLabel.text = $"Coin value now: +{main.CoinReward() * 10}\nEach upgrade costs more";
                 infoLabel.color = InfoColor;
             }
         }

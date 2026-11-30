@@ -14,7 +14,7 @@ namespace SowShield
     ///   dikalahkan (EnemySpawner). Siklus siang/malam berbasis waktu dihapus: selalu siang.
     /// - Saat ganti hari: kuis pemulihan HP (MathQuiz, dilewati kalau HP penuh), layar langsung gelap,
     ///   teks besar "DAY n" muncul, lalu level berikutnya dimulai. Setelah level 10: layar VICTORY.
-    /// - Nilai koin dan biaya upgrade naik seiring level (CoinReward, UpgradeCost).
+    /// - Nilai koin naik seiring level (CoinReward). Biaya upgrade naik per status (UpgradePanel.StatCost).
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -108,9 +108,6 @@ namespace SowShield
 
         /// <summary>Nilai satu koin (dalam koin): level 1-3 x1, level 4-6 x2, dst.</summary>
         public int CoinReward() => 1 + (DayCount - 1) / 3;
-
-        /// <summary>Biaya satu upgrade (dalam koin): level 1-2: 1, level 3-4: 2, dst.</summary>
-        public int UpgradeCost() => 1 + (DayCount - 1) / 2;
 
         void AskHeal()
         {

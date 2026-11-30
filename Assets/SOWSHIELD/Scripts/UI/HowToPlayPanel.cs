@@ -39,6 +39,7 @@ namespace SowShield
             "<b>A / D</b> or <b>Left / Right Arrow</b><pos=52%>Move left / right\n" +
             "<b>W</b>, <b>Up Arrow</b> or <b>Space</b><pos=52%>Jump\n" +
             "<b>J</b>, <b>X</b> or <b>Left Click</b><pos=52%>Attack — hold to keep attacking\n" +
+            "<b>Right Click</b> or <b>RB</b><pos=52%>Switch sword / bow (aim with the mouse)\n" +
             "<b>P</b>, <b>Esc</b> or <b>Pause button</b><pos=52%>Pause menu (continue, settings)\n" +
             "<b>F11</b><pos=52%>Toggle fullscreen\n" +
             "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack";
@@ -50,7 +51,7 @@ namespace SowShield
             "•  Enemies march to your chicken coop (BASE bar). If the coop or your HP drops to 0, it's game over.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
-            "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Prices rise over time.\n" +
+            "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Each upgrade costs more.\n" +
             "•  The game is paused while STATUS is open; upgrades need no math question.\n" +
             "•  Each Defense point cuts the damage you take by 5% (up to 50%).\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +

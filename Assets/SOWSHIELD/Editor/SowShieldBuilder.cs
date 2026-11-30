@@ -854,7 +854,6 @@ namespace SowShield.EditorTools
             var border = new Color32(0x3a, 0x1a, 0x08, 0xff);
             var bossRed = new Color32(0xd8, 0x43, 0x2f, 0xff);
             var gold = new Color32(0xff, 0xd2, 0x57, 0xff);
-            var boss = SubSprite("MiniBoss1/JalanNoBG1.png", 0);
             var fills = new RectTransform[segments];
             for (var i = 0; i < segments; i++)
             {
@@ -863,13 +862,6 @@ namespace SowShield.EditorTools
                 ImageAt(root, $"Frame{i + 1}", null, x - 2f, barY - 2f, segW + 4f, segH + 4f, isBoss ? bossRed : border);
                 ImageAt(root, $"Empty{i + 1}", null, x, barY, segW, segH, new Color(0f, 0f, 0f, 0.75f));
                 fills[i] = ImageAt(root, $"Fill{i + 1}", null, x, barY, 0f, segH, gold).rectTransform;
-                if (isBoss)
-                {
-                    var cx = x + segW / 2f;
-                    ImageAt(root, $"BossRing{i + 1}", S("UI/lingkaran.png"), cx - 12f, barY - 18f, 24f, 24f, bossRed);
-                    ImageAt(root, $"BossBack{i + 1}", S("UI/lingkaran.png"), cx - 10f, barY - 16f, 20f, 20f, Body);
-                    ImageAt(root, $"BossIcon{i + 1}", boss, cx - 7.5f, barY - 16f, 15f, 20f);
-                }
             }
             bar.fills = fills;
             bar.segmentWidth = segW;
@@ -1087,6 +1079,10 @@ namespace SowShield.EditorTools
             p.hitFleshClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_daging.wav");
             p.hitMonsterClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_kena_monster.wav");
             p.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_sakit.wav");
+            // Busur (senjata kedua): tersembunyi sampai pemain menggantinya dengan klik kanan / RB.
+            p.bow = SpriteNode(player.transform, "Bow", 3f, -10f, 1f, 1f, S("Weapons/bow.png"), OrderPlayer + 2);
+            p.bow.enabled = false;
+            p.arrowSprite = S("Weapons/arrow.png");
 
             // Spawner
             var spawnerGo = Go("EnemySpawner", main);
@@ -1112,6 +1108,9 @@ namespace SowShield.EditorTools
             var kill = TextAt(hud, "KillScore", "0", 56f, 21f, 51f, 23f, 16f, Color.white);
             ImageAt(hud, "CoinIcon", S("Coin/c1.png"), 10f, 60f, 25f, 25f);
             var score = TextAt(hud, "ScoreLabel", "0", 42f, 54f, 114f, 33f, 16f, Color.white, TextAlignmentOptions.MidlineLeft);
+            p.weaponLabel = TextAt(hud, "WeaponLabel", "WEAPON: SWORD   (Right-click / RB)", 12f, 90f, 320f, 20f, 13f, Yellow,
+                TextAlignmentOptions.MidlineLeft);
+            p.weaponLabel.GetComponent<TextOutline>().outlineWidth = 0.3f;
             // Ikon matahari + angka hari diganti progress bar 10 level di tengah atas.
             var levelBar = BuildLevelBar(hud);
             BuildBossHpBar(hud);

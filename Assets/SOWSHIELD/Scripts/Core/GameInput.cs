@@ -11,6 +11,8 @@ namespace SowShield
     ///   Serang : J, K, X, klik kiri mouse (bukan di atas tombol UI), tombol kiri gamepad (X) / RT.
     ///            Tahan tombol serang untuk menyerang terus-menerus.
     ///   Jeda   : P / Esc (Select / Start gamepad) membuka/menutup menu pause; Settings ada di dalamnya.
+    ///   Senjata: klik kanan mouse/trackpad atau RB gamepad mengganti pedang &lt;-&gt; busur; busur dibidik dengan
+    ///            kursor mouse atau stik kanan gamepad.
     /// Semua tombol keyboard bekerja di semua keyboard yang terpasang.
     /// </summary>
     public static class GameInput
@@ -21,6 +23,7 @@ namespace SowShield
         static InputAction _attackMouse;
         static InputAction _menu;
         static InputAction _pause;
+        static InputAction _switch;
 
         static void Ensure()
         {
@@ -51,7 +54,12 @@ namespace SowShield
             _pause.AddBinding("<Keyboard>/p");
             _pause.AddBinding("<Gamepad>/select");
 
+            _switch = new InputAction("SwitchWeapon", InputActionType.Button);
+            _switch.AddBinding("<Mouse>/rightButton");
+            _switch.AddBinding("<Gamepad>/rightShoulder");
+
             _move.Enable();
+            _switch.Enable();
             _jump.Enable();
             _attackKeys.Enable();
             _attackMouse.Enable();
@@ -100,6 +108,25 @@ namespace SowShield
                 return _attackMouse.IsPressed() && !PointerOverUI();
             }
         }
+
+        /// <summary>Klik kanan mouse/trackpad atau RB gamepad: ganti pedang &lt;-&gt; busur.</summary>
+        public static bool SwitchWeaponPressed
+        {
+            get
+            {
+                Ensure();
+                return _switch.WasPressedThisFrame();
+            }
+        }
+
+        /// <summary>Stik kanan gamepad (untuk membidik busur), nol bila tidak ada gamepad.</summary>
+        public static Vector2 AimStick => Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+
+        /// <summary>Mouse bergerak di frame ini (bidikan kembali mengikuti kursor).</summary>
+        public static bool MouseMoved => Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0.01f;
+
+        /// <summary>Posisi kursor mouse di layar (piksel).</summary>
+        public static Vector2 MouseScreen => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 
         public static bool MenuPressed
         {
