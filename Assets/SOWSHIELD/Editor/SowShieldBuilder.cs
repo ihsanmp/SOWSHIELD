@@ -830,6 +830,8 @@ namespace SowShield.EditorTools
 
             const float barW = 72f;
             var box = ImageAt(hud, "BaseHpBar", null, 4f, 438f, barW + 48f, 20f, new Color(0f, 0f, 0f, 0.6f));
+            // Paling bawah di HUD supaya tertutup layar gelap menu pause dan "DAY n" (di web lapisannya juga di bawah).
+            box.transform.SetAsFirstSibling();
             TextAt(box.transform, "Title", "BASE", 5f, 0f, 40f, 20f, 12f, Yellow, TextAlignmentOptions.MidlineLeft)
                 .GetComponent<TextOutline>().outlineWidth = 0.3f;
             var back = ImageAt(box.transform, "Back", null, 43f, 4f, barW, 12f, new Color32(0x3a, 0x1a, 0x08, 0xff));

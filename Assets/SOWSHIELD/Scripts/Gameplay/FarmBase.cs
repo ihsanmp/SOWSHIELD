@@ -63,6 +63,9 @@ namespace SowShield
         {
             if (Instance == this)
                 Instance = null;
+            // Pemain kalah di frame yang sama dan scene sudah berganti sebelum Fall selesai: jangan tinggalkan game terjeda.
+            if (Destroyed && Time.timeScale == 0f)
+                Time.timeScale = 1f;
         }
 
         public void TakeDamage(int amount)
