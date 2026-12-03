@@ -131,9 +131,18 @@ MonoBehaviour:
   attackRangePx: 45
   attackCooldown: 1.8
   attackWindup: 0.35
-  hpByTier: 78000000aa000000
-  damageByTier: 080000000b000000
-  defenseByTier: 0300000004000000
+  hpByTier: 78000000aa000000e60000002c0100007c010000f4010000
+  damageByTier: 080000000b0000000d0000000f0000001200000016000000
+  defenseByTier: 030000000400000005000000060000000600000007000000
+  canFly: 0
+  groundTime: 7
+  airTime: 8
+  flyAltPx: 110
+  climbSpeedPx: 140
+  flySpeedPx: 90
+  fireNearPx: 110
+  fireFarPx: 300
+  hoverAheadPx: 200
   attackArea:
     centerPx: {x: 26.5, y: -35.5}
     sizePx: {x: 75, y: 63}

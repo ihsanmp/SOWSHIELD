@@ -92,6 +92,9 @@ namespace SowShield
             item.name = itemDropPrefab.name;
         }
 
+        /// <summary>Sedang di udara (monster terbang, naga terbang): tidak ikut turun di jembatan.</summary>
+        public virtual bool Airborne => false;
+
         public abstract void TakeDamage(int amount);
     }
 }

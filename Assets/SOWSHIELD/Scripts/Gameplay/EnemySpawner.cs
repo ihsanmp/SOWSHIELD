@@ -16,19 +16,23 @@ namespace SowShield
         public GameObject enemy3Prefab;
         [Tooltip("Monster (Goblin, Skeleton, Mushroom); muncul mulai level 3.")]
         public GameObject[] monsterPrefabs;
-        [Tooltip("Boss level 10: Giant Goblin.")]
-        public GameObject giantBossPrefab;
+        [Tooltip("Monster terbang mirip pterosaurus; muncul mulai level 11.")]
+        public GameObject flyerPrefab;
+        [Tooltip("Boss raksasa level 10, 15, 20, 25, 30: Giant Goblin, Golem, Fenrir, Minotaur, Naga. Level 5: enemy3Prefab.")]
+        public GameObject[] bigBossPrefabs;
         public float spawnInterval = 3f;
         public Transform[] spawnPositions;
         [Tooltip("Tempat musuh baru diletakkan (node Main di game asli).")]
         public Transform enemyParent;
 
-        // Musuh makin banyak tiap level: 3 di level 1, +2 tiap level (21 di level 10), dan datang makin rapat.
+        // Musuh makin banyak tiap level: 3 di level 1, +2 tiap level sampai level 10 (21), lalu +1 tiap level
+        // (paling banyak 40), dan datang makin rapat.
         public const int BaseEnemies = 3;
         public const int EnemiesPerLevel = 2;
-        public const int MaxEnemies = 21;
+        public const int FastGrowthUntil = 10;
+        public const int MaxEnemies = 40;
         const float SpawnIntervalStep = 0.15f; // jeda antar musuh berkurang 0,15 detik tiap level
-        const float MinSpawnInterval = 1.6f;
+        const float MinSpawnInterval = 1.4f;
         public const int BossEvery = 5;
 
         int _spawnCount;
@@ -38,13 +42,30 @@ namespace SowShield
         /// <summary>True selama menunggu StartLevel() (awal permainan dan saat pergantian hari).</summary>
         public bool LevelDone { get; private set; } = true;
 
-        public static int EnemiesForLevel(int level) => Mathf.Min(BaseEnemies + EnemiesPerLevel * (level - 1), MaxEnemies);
+        public static int EnemiesForLevel(int level)
+        {
+            var fast = Mathf.Min(level, FastGrowthUntil) - 1;
+            var slow = Mathf.Max(level - FastGrowthUntil, 0);
+            return Mathf.Min(BaseEnemies + EnemiesPerLevel * fast + slow, MaxEnemies);
+        }
 
         public float SpawnIntervalFor(int level) => Mathf.Max(MinSpawnInterval, spawnInterval - SpawnIntervalStep * (level - 1));
         public bool HasBoss(int level) => level % BossEvery == 0;
 
         /// <summary>Peluang monster: 15% per level di atas level 2, paling banyak 60% (sama dengan web).</summary>
         public static float MonsterChance(int level) => Mathf.Clamp(0.15f * (level - 2), 0f, 0.6f);
+
+        /// <summary>Peluang monster terbang: 8% per level di atas level 10, paling banyak 35% (sama dengan web).</summary>
+        public static float FlyerChance(int level) => Mathf.Clamp(0.08f * (level - 10), 0f, 0.35f);
+
+        /// <summary>Boss untuk level boss: level 5 ksatria asli, level 10 ke atas boss raksasa sesuai urutan.</summary>
+        GameObject BossFor(int level)
+        {
+            var i = level / BossEvery - 2;
+            if (i >= 0 && bigBossPrefabs != null && bigBossPrefabs.Length > 0)
+                return bigBossPrefabs[Mathf.Min(i, bigBossPrefabs.Length - 1)] ?? enemy3Prefab;
+            return enemy3Prefab;
+        }
         public int TotalForLevel(int level) => EnemiesForLevel(level) + (HasBoss(level) ? 1 : 0);
 
         static int Level => GameManager.Instance != null ? GameManager.Instance.DayCount : 1;
@@ -86,7 +107,7 @@ namespace SowShield
             }
             if (HasBoss(Level) && !_bossSpawned)
             {
-                Spawn(Level >= 10 && giantBossPrefab != null ? giantBossPrefab : enemy3Prefab);
+                Spawn(BossFor(Level));
                 _bossSpawned = true;
             }
             if (EnemiesLeft() == 0)
@@ -98,7 +119,9 @@ namespace SowShield
 
         void SpawnEnemy()
         {
-            if (monsterPrefabs != null && monsterPrefabs.Length > 0 && Random.value < MonsterChance(Level))
+            if (flyerPrefab != null && Random.value < FlyerChance(Level))
+                Spawn(flyerPrefab);
+            else if (monsterPrefabs != null && monsterPrefabs.Length > 0 && Random.value < MonsterChance(Level))
                 Spawn(monsterPrefabs[Random.Range(0, monsterPrefabs.Length)]);
             else
                 Spawn(Random.Range(0, 2) == 0 ? enemy1Prefab : enemy2Prefab);

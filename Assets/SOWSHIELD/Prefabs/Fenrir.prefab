@@ -1,0 +1,299 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4405209388231741539
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3030681583057106252}
+  - component: {fileID: 2303572805261488919}
+  - component: {fileID: 2316776724339985658}
+  m_Layer: 0
+  m_Name: AnimatedSprite2D
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3030681583057106252
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4405209388231741539}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.22, y: 1.153, z: 0}
+  m_LocalScale: {x: 2.6, y: 2.6, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8467969403127044215}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &2303572805261488919
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4405209388231741539}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 40
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: 56a4268e9e13d204ca83a8aae8a1249a, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 0.94, y: 0.94}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!114 &2316776724339985658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4405209388231741539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd7453397e460394a9812d40eb11314f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SowShield.SpriteAnim
+  clips:
+  - name: attack
+    fps: 12
+    loop: 0
+    frames:
+    - {fileID: 21300000, guid: 5abcbd367a9e57e4185387ca3008c3b5, type: 3}
+    - {fileID: 21300000, guid: 1da64848799f0ef4287d9703ed351b77, type: 3}
+    - {fileID: 21300000, guid: 501f1d80d196546488a5de619bad4d9a, type: 3}
+    - {fileID: 21300000, guid: d758a69fdcdd7d34ab348e39e4485906, type: 3}
+    - {fileID: 21300000, guid: deb6b052ee291e146a9b04be7d47f111, type: 3}
+    - {fileID: 21300000, guid: 6229cd913ce79b5428c6ecb9ba9ffd67, type: 3}
+    - {fileID: 21300000, guid: ffada3a9d774a2e488b22d1336ccf53a, type: 3}
+    - {fileID: 21300000, guid: 406faf7e36093514ca341e84816cf335, type: 3}
+  - name: run
+    fps: 10
+    loop: 1
+    frames:
+    - {fileID: 21300000, guid: 56a4268e9e13d204ca83a8aae8a1249a, type: 3}
+    - {fileID: 21300000, guid: cf6f6fc8974dd8b47ad3125908a9f398, type: 3}
+    - {fileID: 21300000, guid: f5b5ece79f8c93f4ba6f16d2b81fe1b5, type: 3}
+    - {fileID: 21300000, guid: 8a70f63015b45c2479b4376ea76e1972, type: 3}
+    - {fileID: 21300000, guid: 8287d0053dfc56d489d49aa1809f2194, type: 3}
+    - {fileID: 21300000, guid: fc52012f71ceec446b2484717ca1bf18, type: 3}
+  startAnimation: run
+  playOnStart: 0
+  speedScale: 1
+  topLeftAnchored: 0
+--- !u!1 &8439461144734023261
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8467969403127044215}
+  - component: {fileID: 1168139161385018349}
+  - component: {fileID: 390162543121044030}
+  - component: {fileID: 3130342739492889706}
+  - component: {fileID: 3466089709925603173}
+  m_Layer: 0
+  m_Name: Fenrir
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8467969403127044215
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8439461144734023261}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3030681583057106252}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!50 &1168139161385018349
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8439461144734023261}
+  m_BodyType: 1
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 1
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 4
+--- !u!61 &390162543121044030
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8439461144734023261}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0.22, y: 0.51}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0, y: 0}
+    oldSize: {x: 0, y: 0}
+    newSize: {x: 0, y: 0}
+    adaptiveTilingThreshold: 0
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1.3, y: 0.95}
+  m_EdgeRadius: 0
+--- !u!114 &3130342739492889706
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8439461144734023261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b8e9234ba4f7664e96cfcff950da4b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SowShield.BossEnemy
+  animatedSprite: {fileID: 2316776724339985658}
+  attackTimer: {fileID: 3466089709925603173}
+  itemDropPrefab: {fileID: 3083280843022039623, guid: f55f6de4c1047994f809b411f36388a9, type: 3}
+  footOffsetPx: 3.5
+  armored: 0
+  monster: 1
+  baseSpeed: 95
+  attackRangePx: 110
+  attackCooldown: 1.8
+  attackWindup: 0.42
+  hpByTier: 78000000aa000000e60000002c0100007c010000f4010000
+  damageByTier: 080000000b0000000d0000000f0000001200000016000000
+  defenseByTier: 030000000400000005000000060000000600000007000000
+  canFly: 0
+  groundTime: 7
+  airTime: 8
+  flyAltPx: 110
+  climbSpeedPx: 140
+  flySpeedPx: 90
+  fireNearPx: 110
+  fireFarPx: 300
+  hoverAheadPx: 200
+  attackArea:
+    centerPx: {x: 22, y: -51}
+    sizePx: {x: 260, y: 100}
+    monitoring: 1
+  engageRange: 170
+  baseAttackRange: 80
+  attackAnimSeconds: 0.6666667
+  bossTitle: FENRIR
+--- !u!114 &3466089709925603173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8439461144734023261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97339862b51605f4fa91dd62f7bb055a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SowShield.GodotTimer
+  waitTime: 1
+  oneShot: 1
+  autostart: 0

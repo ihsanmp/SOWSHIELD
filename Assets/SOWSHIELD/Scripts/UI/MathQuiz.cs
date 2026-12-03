@@ -51,6 +51,9 @@ namespace SowShield
         /// <summary>Jumlah jawaban benar selama permainan.</summary>
         public int Solved { get; private set; }
 
+        /// <summary>Dari simpanan progres.</summary>
+        public void SetSolved(int solved) => Solved = Mathf.Max(0, solved);
+
         readonly int[] _values = new int[4];
         Action _onCorrect;
         bool _pauseGame = true; // false: game tetap berjalan selama kuis terbuka

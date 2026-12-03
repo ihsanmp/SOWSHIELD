@@ -61,7 +61,7 @@ namespace SowShield
             foreach (var enemy in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
             {
                 if (enemy.animatedSprite)
-                    enemy.animatedSprite.ExtraY = -Px.U(enemy.footOffsetPx + OffsetAt(ToPxX(FeetX(enemy))));
+                    enemy.animatedSprite.ExtraY = -Px.U(enemy.footOffsetPx + (enemy.Airborne ? 0f : OffsetAt(ToPxX(FeetX(enemy)))));
             }
         }
 

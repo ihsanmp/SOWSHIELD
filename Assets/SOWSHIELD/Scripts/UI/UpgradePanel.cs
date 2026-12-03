@@ -160,7 +160,19 @@ namespace SowShield
             }
             main.player.UpgradeStat(statName, value);
             UpdateInfo();
+            main.SaveProgress();
             Debug.Log("Upgrade berhasil!");
+        }
+
+        /// <summary>Jumlah upgrade tiap status (untuk simpanan progres).</summary>
+        public (int atk, int hp, int armor) Points => (_atkPoint, _hpPoint, _armorPoint);
+
+        public void SetPoints(int atk, int hp, int armor)
+        {
+            _atkPoint = Mathf.Clamp(atk, 0, _atkPointMax);
+            _hpPoint = Mathf.Clamp(hp, 0, _hpPointMax);
+            _armorPoint = Mathf.Clamp(armor, 0, _armorPointMax);
+            UpdateInfo();
         }
 
         void UpdateInfo()

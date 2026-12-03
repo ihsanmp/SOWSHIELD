@@ -81,12 +81,21 @@ namespace SowShield.EditorTools
                 BuildMonsterPrefab(coin, "Skeleton", "skeleton", 1.1f, 60, 22, 3, 4, 1),
                 BuildMonsterPrefab(coin, "Mushroom", "mushroom", 1.25f, 70, 26, 3, 3, 0)
             };
-            var giant = BuildGiantGoblinPrefab(coin);
+            // Monster terbang dan boss level 15-30: gambar buatan sendiri (alat/buat_bos.py di proyek web).
+            var ptero = BuildMonsterPrefab(coin, "Ptero", "ptero", 1.25f, 100, 14, 2, 4, 0, frame: 58f, feet: 32f, flying: true);
+            var bigBosses = new[]
+            {
+                BuildBigBossPrefab(coin, "GiantGoblin", "giant_goblin", "GIANT GOBLIN", 3.5f, 150f, 101f, 90f, 125f, 55, 100f, 150f, 70f, 0.5f),
+                BuildBigBossPrefab(coin, "Golem", "golem", "GOLEM", 1.6f, 48f, 45f, 44f, 56f, 50, 46f, 100f, 34f, 0.42f),
+                BuildBigBossPrefab(coin, "Fenrir", "fenrir", "FENRIR", 2.6f, 94f, 90f, 130f, 95f, 95, 110f, 170f, 80f, 0.42f),
+                BuildBigBossPrefab(coin, "Minotaur", "minotaur", "MINOTAUR", 2.0f, 82f, 79f, 48f, 104f, 65, 70f, 130f, 48f, 0.42f),
+                BuildBigBossPrefab(coin, "Dragon", "dragon", "DRAGON", 2.2f, 210f, 204f, 150f, 120f, 45, 150f, 220f, 110f, 0.42f, canFly: true)
+            };
             var scenes = new[]
             {
                 BuildLobbyScene(),
                 BuildSettingsScene(),
-                BuildGameplayScene(enemy1, enemy2, enemy3, monsters, giant),
+                BuildGameplayScene(enemy1, enemy2, enemy3, monsters, ptero, bigBosses),
                 BuildGameOverScene()
             };
             EditorBuildSettings.scenes = scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
@@ -460,12 +469,23 @@ namespace SowShield.EditorTools
         /// gambar diperbesar <paramref name="scale"/> dan kakinya di dasar collider. Sama dengan Enemy1.gd (MONSTERS) di web.
         /// </summary>
         static GameObject BuildMonsterPrefab(GameObject coin, string name, string kind, float scale, int speed, int hp,
-            int hpPerLevel, int damage, int armor)
+            int hpPerLevel, int damage, int armor, float frame = 150f, float feet = 101f, bool flying = false)
         {
             var root = EnemyRoot(name);
-            Box(root, 40f, -28f, 49f, 54f);
             const float feetY = -28f + 54f / 2f;
-            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 40f, feetY - (101f - 75f) * scale, scale, scale, null, OrderEnemy);
+            SpriteRenderer sr;
+            if (flying)
+            {
+                // Monster terbang: badan kecil di tengah gambar (feet = baris tengah badan); seluruh objek diangkat di udara.
+                const float bodyY = feetY - 10f;
+                Box(root, 40f, bodyY, 36f, 20f);
+                sr = SpriteNode(root.transform, "AnimatedSprite2D", 40f, bodyY - (feet - frame / 2f) * scale, scale, scale, null, OrderEnemy);
+            }
+            else
+            {
+                Box(root, 40f, -28f, 49f, 54f);
+                sr = SpriteNode(root.transform, "AnimatedSprite2D", 40f, feetY - (feet - frame / 2f) * scale, scale, scale, null, OrderEnemy);
+            }
             var anim = Animate(sr, "run", false, false,
                 Clip("attack", 12f, false, MonsterFrames(kind, "attack")),
                 Clip("idle", 6f, true, MonsterFrames(kind, "idle")),
@@ -482,7 +502,8 @@ namespace SowShield.EditorTools
             enemy.patrolAnimation = "idle";
             enemy.isElite = false;
             enemy.monster = true;
-            enemy.footOffsetPx = 4.6f; // sama dengan prajurit: muncul di y=580, rumput di y=584
+            enemy.footOffsetPx = flying ? 0f : 4.6f; // sama dengan prajurit: muncul di y=580, rumput di y=584
+            enemy.flying = flying;
             enemy.attackArea = new AreaBox { centerPx = new Vector2(40f, -28f), sizePx = new Vector2(87f, 54.75f) };
             return SavePrefab(root, name);
         }
@@ -493,31 +514,41 @@ namespace SowShield.EditorTools
         /// Badan, jangkauan serang, dan jarak ke kandang lebih besar; pukulan mendarat saat tebasan berputar
         /// (frame ke-7 dari 8 pada 12 fps). Sama dengan enemy_3.gd (_become_giant_goblin) di web.
         /// </summary>
-        static GameObject BuildGiantGoblinPrefab(GameObject coin)
+        static GameObject BuildBigBossPrefab(GameObject coin, string name, string kind, string title, float scale, float frame, float feet,
+            float bodyW, float bodyH, int speed, float range, float engage, float baseRange, float windup, bool canFly = false)
         {
-            const float scale = 3.5f;
             const float feetY = -34f + 61f / 2f;
-            var root = EnemyRoot("GiantGoblin");
-            Box(root, 22f, feetY - 62.5f, 90f, 125f);
-            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 22f, feetY - (101f - 75f) * scale, scale, scale, null, OrderEnemy);
-            var anim = Animate(sr, "run", false, false,
-                Clip("attack", 12f, false, MonsterFrames("giant_goblin", "attack")),
-                Clip("run", 10f, true, MonsterFrames("giant_goblin", "run")));
+            var root = EnemyRoot(name);
+            Box(root, 22f, feetY - bodyH / 2f, bodyW, bodyH);
+            var sr = SpriteNode(root.transform, "AnimatedSprite2D", 22f, feetY - (feet - frame / 2f) * scale, scale, scale, null, OrderEnemy);
+            var clips = new[]
+            {
+                Clip("attack", 12f, false, MonsterFrames(kind, "attack")),
+                Clip("run", 10f, true, MonsterFrames(kind, "run"))
+            };
+            if (canFly)
+                clips = clips.Concat(new[]
+                {
+                    Clip("fly", 10f, true, MonsterFrames(kind, "fly")),
+                    Clip("fly_attack", 12f, false, MonsterFrames(kind, "fly_attack"))
+                }).ToArray();
+            var anim = Animate(sr, "run", false, false, clips);
             var boss = root.AddComponent<BossEnemy>();
             boss.animatedSprite = anim;
             boss.attackTimer = Timer(root, 1f, true, false);
             boss.itemDropPrefab = coin;
-            boss.baseSpeed = 55;
-            boss.attackRangePx = 100f;
-            boss.attackWindup = 0.5f;
+            boss.baseSpeed = speed;
+            boss.attackRangePx = range;
+            boss.attackWindup = windup;
             boss.attackAnimSeconds = 8f / 12f;
-            boss.engageRange = 150f;
-            boss.baseAttackRange = 70f;
-            boss.bossTitle = "GIANT GOBLIN";
+            boss.engageRange = engage;
+            boss.baseAttackRange = baseRange;
+            boss.bossTitle = title;
             boss.monster = true;
+            boss.canFly = canFly;
             boss.footOffsetPx = 3.5f;
-            boss.attackArea = new AreaBox { centerPx = new Vector2(22f, feetY - 65f), sizePx = new Vector2(100f * 2f + 40f, 130f) };
-            return SavePrefab(root, "GiantGoblin");
+            boss.attackArea = new AreaBox { centerPx = new Vector2(22f, feetY - bodyH / 2f), sizePx = new Vector2(range * 2f + 40f, bodyH + 5f) };
+            return SavePrefab(root, name);
         }
 
         // ------------------------------------------------------------------ scene helpers
@@ -804,13 +835,22 @@ namespace SowShield.EditorTools
             // Hanya START (tombol utama) yang terang (start_terang.png = start r2 x1,17); SETTINGS diredupkan.
             var start = IconButton(ui, "start", S("UI/start_terang.png"), 490f + dx, 241f + dy, 508f * 0.4f, 186f * 0.3f, 0.4f, 0.3f);
             var startAction = start.gameObject.AddComponent<MenuActions>();
-            startAction.kind = MenuActions.Kind.LoadScene;
+            startAction.kind = MenuActions.Kind.NewGame; // START = permainan baru (simpanan progres dihapus)
             startAction.sceneName = SceneNames.Gameplay;
+            // CONTINUE (hanya tampil bila ada simpanan progres; posisi diatur LobbyMenu).
+            var cont = IconButton(ui, "continue", S("UI/continue_terang.png"), 490f + dx, 241f + dy - 68f, 508f * 0.4f, 186f * 0.3f, 0.4f, 0.3f);
+            var contAction = cont.gameObject.AddComponent<MenuActions>();
+            contAction.kind = MenuActions.Kind.LoadScene;
+            contAction.sceneName = SceneNames.Gameplay;
             var setting = IconButton(ui, "setting", S("Lobby/setting r1.png"), 489f + dx, 309f + dy, 508f * 0.4f, 201f * 0.3f, 0.4f, 0.3f);
             Dim(setting, 0.8f);
             var settingAction = setting.gameObject.AddComponent<MenuActions>();
             settingAction.kind = MenuActions.Kind.LoadScene;
             settingAction.sceneName = SceneNames.Settings;
+            var lobby = ui.gameObject.AddComponent<LobbyMenu>();
+            lobby.continueButton = cont.GetComponent<RectTransform>();
+            lobby.startButton = start.GetComponent<RectTransform>();
+            lobby.settingButton = setting.GetComponent<RectTransform>();
             EventSystemObject();
             return SaveScene(scene, SceneNames.Lobby);
         }
@@ -846,11 +886,11 @@ namespace SowShield.EditorTools
             return SaveScene(scene, SceneNames.Settings);
         }
 
-        /// <summary>Progress bar 10 level di tengah atas (lihat LevelBar).</summary>
+        /// <summary>Progress bar 30 level di tengah atas (lihat LevelBar): kotak sempit supaya lebarnya tetap ~420 px.</summary>
         static LevelBar BuildLevelBar(Transform hud)
         {
-            const int segments = 10;
-            const float segW = 38f, segH = 14f, gap = 3f, barY = 22f;
+            const int segments = GameManager.MaxLevel;
+            const float segW = 12f, segH = 14f, gap = 2f, barY = 22f;
             var width = segments * segW + (segments - 1) * gap;
             var root = RectAt(hud, "LevelBar", (Px.ScreenW - width) / 2f, 2f, width, 64f);
             var bar = root.gameObject.AddComponent<LevelBar>();
@@ -862,15 +902,16 @@ namespace SowShield.EditorTools
             {
                 var x = i * (segW + gap);
                 var isBoss = (i + 1) % EnemySpawner.BossEvery == 0;
-                ImageAt(root, $"Frame{i + 1}", null, x - 2f, barY - 2f, segW + 4f, segH + 4f, isBoss ? bossRed : border);
+                ImageAt(root, $"Frame{i + 1}", null, x - 1f, barY - 1f, segW + 2f, segH + 2f, isBoss ? bossRed : border);
                 ImageAt(root, $"Empty{i + 1}", null, x, barY, segW, segH, new Color(0f, 0f, 0f, 0.75f));
                 fills[i] = ImageAt(root, $"Fill{i + 1}", null, x, barY, 0f, segH, gold).rectTransform;
             }
             bar.fills = fills;
             bar.segmentWidth = segW;
             bar.segmentStep = segW + gap;
-            bar.highlight = ImageAt(root, "Current", S("UI/bingkai.png"), -3f, barY - 3f, segW + 6f, segH + 6f).rectTransform;
-            bar.info = TextAt(root, "Info", "LEVEL 1 / 10", 0f, 40f, width, 22f, 14f, Body, TextAlignmentOptions.Center);
+            bar.highlight = ImageAt(root, "Current", S("UI/bingkai.png"), -2f, barY - 2f, segW + 4f, segH + 4f).rectTransform;
+            bar.highlightPad = 2f;
+            bar.info = TextAt(root, "Info", $"LEVEL 1 / {segments}", 0f, 40f, width, 22f, 14f, Body, TextAlignmentOptions.Center);
             bar.info.GetComponent<TextOutline>().outlineWidth = 0.3f;
             return bar;
         }
@@ -1022,7 +1063,8 @@ namespace SowShield.EditorTools
             public List<float[]> colliders;
         }
 
-        static string BuildGameplayScene(GameObject enemy1, GameObject enemy2, GameObject enemy3, GameObject[] monsters, GameObject giant)
+        static string BuildGameplayScene(GameObject enemy1, GameObject enemy2, GameObject enemy3, GameObject[] monsters, GameObject flyer,
+            GameObject[] bigBosses)
         {
             var scene = NewScene(SceneNames.Gameplay, out var main);
             var light = GlobalLight(main);
@@ -1134,7 +1176,8 @@ namespace SowShield.EditorTools
             spawner.enemy2Prefab = enemy2;
             spawner.enemy3Prefab = enemy3;
             spawner.monsterPrefabs = monsters;
-            spawner.giantBossPrefab = giant;
+            spawner.flyerPrefab = flyer;
+            spawner.bigBossPrefabs = bigBosses;
             spawner.spawnPositions = markers;
             spawner.enemyParent = main;
 
@@ -1204,14 +1247,14 @@ namespace SowShield.EditorTools
             upgrade.infoLabel = TextAt(info.transform, "Label", "", 0f, 0f, 144f, 34f, 11f, Body, TextAlignmentOptions.Center);
             upPanel.gameObject.SetActive(false);
 
-            var upBtn = IconButton(hud, "UpgradeButton", S("UI Upgrade/ui setting buat upgrade2.png"), 1115f, 41f, 25.4f, 36.55f, 0.05f, 0.05f);
+            var upBtn = IconButton(hud, "UpgradeButton", S("UI Upgrade/ui setting buat upgrade2.png"), 1108.65f, 47.25f, 31.75f, 45.69f, 0.0625f, 0.0625f); // 25% lebih besar
             var upAction = upBtn.gameObject.AddComponent<MenuActions>();
             upAction.kind = MenuActions.Kind.ShowPanel;
             upAction.panel = upPanel.gameObject;
 
 
             // Pause: ikon di kanan atas (posisi gerigi lama), menu pause dengan CONTINUE, RESTART, SETTINGS, EXIT.
-            var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1116f, 9f, 25.4f, 25.4f, 25f / 20f, 25f / 20f);
+            var pauseBtn = IconButton(hud, "PauseButton", S("UI/pause_button.png"), 1109.65f, 9f, 31.75f, 31.75f, 31.25f / 20f, 31.25f / 20f); // 25% lebih besar
             var overlay = ImageAt(hud, "PauseOverlay", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim));
             // Lapisan "DAY n" menutupi HUD lain, tapi tetap di bawah menu pause.
             dayFade.transform.SetSiblingIndex(overlay.transform.GetSiblingIndex());

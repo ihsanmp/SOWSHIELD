@@ -141,6 +141,8 @@ MonoBehaviour:
   engageRange: 90
   baseAttackRange: 30
   baseHitInterval: 1.5
+  flying: 0
+  flyAltPx: 80
   attackArea:
     centerPx: {x: 40, y: -28}
     sizePx: {x: 87, y: 54.75}

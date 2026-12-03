@@ -6,7 +6,8 @@ namespace SowShield
 {
     /// <summary>
     /// Tombol menu sederhana: pindah scene (lobby START/SETTINGS, game over RESTART/MENU)
-    /// atau membuka panel (ikon gerigi dan upgrade di gameplay).
+    /// atau membuka panel (ikon gerigi dan upgrade di gameplay). NewGame: hapus simpanan progres lalu pindah scene
+    /// (START di lobby).
     /// </summary>
     [RequireComponent(typeof(Button))]
     public class MenuActions : MonoBehaviour
@@ -14,7 +15,8 @@ namespace SowShield
         public enum Kind
         {
             LoadScene,
-            ShowPanel
+            ShowPanel,
+            NewGame
         }
 
         public Kind kind;
@@ -28,6 +30,11 @@ namespace SowShield
             switch (kind)
             {
                 case Kind.LoadScene:
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene(sceneName);
+                    break;
+                case Kind.NewGame:
+                    SaveGame.Clear();
                     Time.timeScale = 1f;
                     SceneManager.LoadScene(sceneName);
                     break;

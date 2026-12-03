@@ -20,9 +20,24 @@ namespace SowShield
         public float attackCooldown = 1.8f;
         [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
         public float attackWindup = 0.35f;
-        public int[] hpByTier = { 120, 170 };
-        public int[] damageByTier = { 8, 11 };
-        public int[] defenseByTier = { 3, 4 };
+        // Per tingkat boss (level 5 = tingkat 1 ... level 30 = tingkat 6), sama dengan web.
+        public int[] hpByTier = { 120, 170, 230, 300, 380, 500 };
+        public int[] damageByTier = { 8, 11, 13, 15, 18, 22 };
+        public int[] defenseByTier = { 3, 4, 5, 6, 6, 7 };
+
+        [Header("Terbang (naga)")]
+        [Tooltip("Bergantian di darat (groundTime) dan di udara (airTime); dari udara menyemburkan api miring ke bawah.")]
+        public bool canFly;
+        public float groundTime = 7f, airTime = 8f, flyAltPx = 110f, climbSpeedPx = 140f, flySpeedPx = 90f;
+        [Tooltip("Api dari udara mengenai tanah antara fireNearPx dan fireFarPx di depan tengah badan.")]
+        public float fireNearPx = 110f, fireFarPx = 300f;
+        [Tooltip("Naga melayang sejauh ini di belakang sasaran supaya apinya tepat mengenai.")]
+        public float hoverAheadPx = 200f;
+        float _groundY, _altPx, _phaseT;
+        string _airState = "";
+        bool _airAttack;
+
+        public override bool Airborne => _airState != "" || _altPx > 0f;
 
         public AreaBox attackArea = new AreaBox { centerPx = new Vector2(26.5f, -35.5f), sizePx = new Vector2(75f, 63f) };
 
@@ -60,6 +75,7 @@ namespace SowShield
             _defense = defenseByTier[tier];
             _currentHp = _maxHp;
             attackArea.Monitoring = true;
+            _groundY = transform.position.y;
             Player = FindPlayer();
             BossHpBar.SetTitle(bossTitle);
             BossHpBar.Show(_currentHp, _maxHp);
@@ -87,6 +103,11 @@ namespace SowShield
                     LandHit();
             }
 
+            if (canFly && UpdateFlight(dt))
+            {
+                attackArea.Step(transform, Body);
+                return;
+            }
             // Sama dengan prajurit: menuju kandang, melawan pemain yang dekat, memukul kandang bila sampai.
             var farm = FarmBase.Instance;
             var dxPx = Player != null ? (BodyX(Player) - BodyX(this)) * Px.PerUnit : float.PositiveInfinity;
@@ -136,6 +157,105 @@ namespace SowShield
             attackArea.Step(transform, Body);
         }
 
+        /// <summary>Naga: true selama di udara (gerakan diurus di sini).</summary>
+        bool UpdateFlight(float dt)
+        {
+            _phaseT += dt;
+            if (_airState == "")
+            {
+                var busy = _windup >= 0f || _attackAnimLeft > 0f;
+                if (_phaseT < groundTime || busy)
+                    return false;
+                _airState = "up";
+                _phaseT = 0f;
+                animatedSprite.Play("fly");
+            }
+            var farm = FarmBase.Instance;
+            var hasPlayer = Player != null && !Player.Downed;
+            var targetX = float.NaN;
+            if (hasPlayer)
+                targetX = BodyX(Player);
+            else if (farm != null && !farm.Destroyed)
+                targetX = farm.FrontX;
+            var face = animatedSprite.FlipH ? -1f : 1f;
+            if (!float.IsNaN(targetX))
+            {
+                var d = (targetX - BodyX(this)) * Px.PerUnit;
+                if (Mathf.Abs(d) > 20f)
+                    face = Mathf.Sign(d);
+                animatedSprite.FlipH = face < 0f;
+            }
+            var x = Body.position.x;
+            switch (_airState)
+            {
+                case "up":
+                    _altPx = Mathf.Min(_altPx + climbSpeedPx * dt, flyAltPx);
+                    if (_altPx >= flyAltPx)
+                    {
+                        _airState = "fly";
+                        _phaseT = 0f;
+                    }
+                    break;
+                case "fly":
+                    var attacking = _airAttack || _attackAnimLeft > 0f;
+                    if (!float.IsNaN(targetX) && !attacking)
+                    {
+                        var hoverX = targetX - face * Px.U(hoverAheadPx);
+                        var dx = (hoverX - BodyX(this)) * Px.PerUnit;
+                        if (Mathf.Abs(dx) > 8f)
+                            x += Mathf.Sign(dx) * Px.U(Mathf.Min(flySpeedPx * dt, Mathf.Abs(dx)));
+                        if (Mathf.Abs(dx) < 40f && _cooldown <= 0f)
+                        {
+                            animatedSprite.Play("fly_attack");
+                            _airAttack = true;
+                            HasHitPlayer = false;
+                            _cooldown = attackCooldown + 0.6f;
+                            _windup = attackWindup;
+                            _attackAnimLeft = attackAnimSeconds;
+                        }
+                    }
+                    if (_phaseT >= airTime && !attacking)
+                        _airState = "down";
+                    break;
+                case "down":
+                    _altPx = Mathf.Max(_altPx - climbSpeedPx * dt, 0f);
+                    if (_altPx <= 0f)
+                    {
+                        _airState = "";
+                        _phaseT = 0f;
+                        animatedSprite.Play("run");
+                    }
+                    break;
+            }
+            if (_attackAnimLeft <= 0f && _airState != "")
+                animatedSprite.Play("fly");
+            Body.MovePosition(new Vector2(x, _groundY + Px.U(_altPx)));
+            return Airborne;
+        }
+
+        /// <summary>Api dari udara mengenai pemain / kandang yang ada di jalur api di tanah.</summary>
+        void AirFireHit()
+        {
+            var face = animatedSprite.FlipH ? -1f : 1f;
+            var cx = BodyX(this);
+            var a = cx + face * Px.U(fireNearPx);
+            var b = cx + face * Px.U(fireFarPx);
+            var lo = Mathf.Min(a, b);
+            var hi = Mathf.Max(a, b);
+            if (Player != null && !Player.Downed)
+            {
+                var px = BodyX(Player);
+                if (px >= lo && px <= hi)
+                {
+                    Player.TakeDamage(_damage);
+                    HasHitPlayer = true;
+                }
+            }
+            var farm = FarmBase.Instance;
+            if (farm != null && !farm.Destroyed && farm.FrontX >= lo && farm.FrontX <= hi)
+                farm.TakeDamage(_damage);
+        }
+
         /// <summary>Boss tidak punya animasi idle: berdiri dengan pose jalan.</summary>
         void Stand()
         {
@@ -162,6 +282,12 @@ namespace SowShield
 
         void LandHit()
         {
+            if (_airAttack)
+            {
+                _airAttack = false;
+                AirFireHit();
+                return;
+            }
             if (_hitBase)
             {
                 _hitBase = false;

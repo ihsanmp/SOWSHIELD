@@ -91,6 +91,7 @@ namespace SowShield
         public int ArmorMax { get; private set; }
         public int ArmorNow { get; private set; }
         bool _armorWorn;
+        bool _loadedSave;
         Sprite _armNormal;
 
         public int CurrentHp { get; private set; }
@@ -125,7 +126,8 @@ namespace SowShield
 
         void Start()
         {
-            CurrentHp = maxHp;
+            if (!_loadedSave)
+                CurrentHp = maxHp;
             if (hpBar)
             {
                 hpBar.SetMaxHp(maxHp);
@@ -599,6 +601,25 @@ namespace SowShield
                     ShowArmor();
                     break;
             }
+        }
+
+        /// <summary>Muat progres tersimpan (SaveGame): status, HP, dan armor (penuh, seperti di awal level).</summary>
+        public void LoadSaved(SaveData s)
+        {
+            _loadedSave = true;
+            atk = s.atk;
+            maxHp = Mathf.Max(s.maxHp, 1);
+            armor = s.armor;
+            CurrentHp = Mathf.Clamp(s.hp, 1, maxHp);
+            ArmorMax = s.armorPoints * armorPerPoint;
+            ArmorNow = ArmorMax;
+            if (hpBar)
+            {
+                hpBar.SetMaxHp(maxHp);
+                hpBar.SetHp(CurrentHp);
+            }
+            UpdateArmorLook();
+            ShowArmor();
         }
 
         /// <summary>Dipanggil GameManager saat lanjut ke level berikutnya: armor penuh lagi.</summary>

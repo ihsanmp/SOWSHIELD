@@ -23,7 +23,7 @@ namespace SowShield
         /// <summary>True setelah layar VICTORY muncul (menu pause tidak boleh melanjutkan game).</summary>
         public static bool GameEnded { get; private set; }
 
-        public const int MaxLevel = 10;
+        public const int MaxLevel = 30;
         const float FadeIn = 0.3f;    // layar menggelap
         const float TextHold = 1.7f;  // teks "DAY n" terlihat penuh
         const float FadeOut = 0.35f;  // layar terang kembali
@@ -90,6 +90,10 @@ namespace SowShield
                 victoryRestart.onClick.AddListener(() => LoadScene(SceneNames.Gameplay));
             if (victoryMenu)
                 victoryMenu.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
+            // Lanjutkan dari simpanan progres (CONTINUE / RESTART), bila ada.
+            var save = SaveGame.Load();
+            if (save != null && save.level >= 1 && save.level <= MaxLevel)
+                ApplySave(save);
             StartCoroutine(ShowDay(DayCount));
         }
 
@@ -161,6 +165,49 @@ namespace SowShield
             }
             if (spawner)
                 spawner.StartLevel();
+            // Checkpoint: progres disimpan di awal tiap level.
+            SaveProgress();
+        }
+
+        void ApplySave(SaveData s)
+        {
+            DayCount = s.level;
+            Coin = s.coin;
+            KillCount = s.kills;
+            EliteKillCount = s.eliteKills;
+            UpdateScoreLabel();
+            UpdateKillLabel();
+            if (player)
+                player.LoadSaved(s);
+            var up = FindFirstObjectByType<UpgradePanel>(FindObjectsInactive.Include);
+            if (up)
+                up.SetPoints(s.atkPoints, s.hpPoints, s.armorPoints);
+            if (quiz)
+                quiz.SetSolved(s.solved);
+            Debug.Log($"[SaveGame] Lanjut dari level {s.level}");
+        }
+
+        /// <summary>Simpan progres sekarang (awal level dan setelah upgrade).</summary>
+        public void SaveProgress()
+        {
+            if (GameEnded || player == null || player.Downed)
+                return;
+            var up = FindFirstObjectByType<UpgradePanel>(FindObjectsInactive.Include);
+            var data = new SaveData
+            {
+                level = DayCount,
+                atk = player.atk,
+                maxHp = player.maxHp,
+                armor = player.armor,
+                hp = player.CurrentHp,
+                coin = Coin,
+                kills = KillCount,
+                eliteKills = EliteKillCount,
+                solved = quiz ? quiz.Solved : 0,
+            };
+            if (up)
+                (data.atkPoints, data.hpPoints, data.armorPoints) = up.Points;
+            SaveGame.Save(data);
         }
 
         IEnumerator Fade(float from, float to, float seconds)
@@ -192,6 +239,8 @@ namespace SowShield
         {
             GameEnded = true;
             _won = true;
+            // Permainan tamat: simpanan dihapus, RESTART memulai dari level 1.
+            SaveGame.Clear();
             if (upgradePanel)
                 upgradePanel.SetActive(false);
             if (victoryStats)
