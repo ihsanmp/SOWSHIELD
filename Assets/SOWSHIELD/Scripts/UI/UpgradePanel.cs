@@ -12,6 +12,9 @@ namespace SowShield
     ///   nilai koin saat ini ditampilkan di bawah BACK.
     /// - Semua upgrade (termasuk Health) langsung berlaku tanpa kuis matematika; kuis hanya muncul
     ///   di antara hari untuk memulihkan HP (GameManager.AskHeal).
+    /// - Tiap status (Power, Health, Defense) bisa dinaikkan sampai level 20 (MaxPoints).
+    /// - Baris ke-4 MAGIC: terkunci sampai hari ke-10 (ikon gembok), lalu bisa dibeli sampai level 5.
+    ///   Biaya 5 koin x level berikutnya (tampil x10).
     /// - Selama panel STATUS terbuka, game dijeda (Time.timeScale = 0). Menutup panel (BACK / Esc)
     ///   melanjutkan game, kecuali kuis atau menu pause sedang terbuka.
     /// </summary>
@@ -24,22 +27,27 @@ namespace SowShield
         public Button healthButton;
         public Button armorButton;
         public Button backButton;
-        [Tooltip("Label biaya di bawah tombol Power, Health, Defense.")]
-        public TMP_Text[] costLabels = new TMP_Text[3];
+        [Header("MAGIC")]
+        public TMP_Text magicLabel;
+        public Button magicButton;
+        public Image lockIcon;
+        [Tooltip("Label biaya di bawah tombol Power, Health, Defense, Magic.")]
+        public TMP_Text[] costLabels = new TMP_Text[4];
         public TMP_Text infoLabel;
 
-        const int BaseAtk = 10, BaseHp = 50, BaseArmor = 5; // BaseHp = HP awal pemain (asli 30)
-        const int MaxAtk = 100, MaxHp = 100, MaxArmor = 10;
         const int AtkUpValue = 1, HpUpValue = 5, ArmorUpValue = 1; // Health +5 HP = setengah ikon hati (asli +1)
+        /// <summary>Tiap status bisa dinaikkan sampai level 20.</summary>
+        public const int MaxPoints = 20;
+        public const int MagicMax = 5, MagicUnlockDay = 10, MagicCostStep = 5;
 
-        static readonly string[] Stats = { "atk", "max_hp", "armor" };
+        static readonly string[] Stats = { "atk", "max_hp", "armor", "magic" };
         static readonly Color InfoColor = new Color32(0xff, 0xf1, 0xd0, 0xff);
         static readonly Color WarnColor = new Color32(0xff, 0x7a, 0x6b, 0xff);
 
-        int _atkPoint, _hpPoint, _armorPoint;
-        readonly int _atkPointMax = (MaxAtk - BaseAtk) / AtkUpValue;
-        readonly int _hpPointMax = (MaxHp - BaseHp) / HpUpValue;
-        readonly int _armorPointMax = (MaxArmor - BaseArmor) / ArmorUpValue;
+        int _atkPoint, _hpPoint, _armorPoint, _magicPoint;
+        readonly int _atkPointMax = MaxPoints;
+        readonly int _hpPointMax = MaxPoints;
+        readonly int _armorPointMax = MaxPoints;
         float _messageUntil;
         bool _pausedByPanel;
 
@@ -55,6 +63,8 @@ namespace SowShield
             atkButton.onClick.AddListener(() => TryUpgrade("atk"));
             healthButton.onClick.AddListener(() => TryUpgrade("max_hp"));
             armorButton.onClick.AddListener(() => TryUpgrade("armor"));
+            if (magicButton)
+                magicButton.onClick.AddListener(() => TryUpgrade("magic"));
             backButton.onClick.AddListener(() => gameObject.SetActive(false));
             UpdateInfo();
         }
@@ -87,8 +97,13 @@ namespace SowShield
             "atk" => _atkPoint < _atkPointMax,
             "max_hp" => _hpPoint < _hpPointMax,
             "armor" => _armorPoint < _armorPointMax,
+            "magic" => MagicUnlocked && _magicPoint < MagicMax,
             _ => true
         };
+
+        /// <summary>MAGIC terbuka mulai hari ke-10 (atau sudah pernah dibeli).</summary>
+        public bool MagicUnlocked =>
+            _magicPoint > 0 || (GameManager.Instance != null && GameManager.Instance.DayCount >= MagicUnlockDay);
 
         void Flash(string text)
         {
@@ -103,7 +118,7 @@ namespace SowShield
         /// Biaya (dalam koin) status itu: 1 koin untuk upgrade pertama, naik 1 koin setiap kali status yang sama
         /// di-upgrade (tampil 10, 20, 30, ...). Tiap status dihitung terpisah (sama dengan web, stat_cost).
         /// </summary>
-        public int StatCost(string statName) => 1 + statName switch
+        public int StatCost(string statName) => statName == "magic" ? MagicCostStep * (1 + _magicPoint) : 1 + statName switch
         {
             "atk" => _atkPoint,
             "max_hp" => _hpPoint,
@@ -117,6 +132,11 @@ namespace SowShield
             if (main == null)
                 return;
             var cost = StatCost(statName);
+            if (statName == "magic" && !MagicUnlocked)
+            {
+                Flash($"MAGIC unlocks on day {MagicUnlockDay}!");
+                return;
+            }
             if (!CanUpgrade(statName))
             {
                 Flash("Already at max!");
@@ -157,21 +177,28 @@ namespace SowShield
                     value = ArmorUpValue;
                     _armorPoint++;
                     break;
+                case "magic":
+                    _magicPoint++;
+                    break;
             }
-            main.player.UpgradeStat(statName, value);
+            if (statName == "magic")
+                main.player.SetMagicLevel(_magicPoint);
+            else
+                main.player.UpgradeStat(statName, value);
             UpdateInfo();
             main.SaveProgress();
             Debug.Log("Upgrade berhasil!");
         }
 
         /// <summary>Jumlah upgrade tiap status (untuk simpanan progres).</summary>
-        public (int atk, int hp, int armor) Points => (_atkPoint, _hpPoint, _armorPoint);
+        public (int atk, int hp, int armor, int magic) Points => (_atkPoint, _hpPoint, _armorPoint, _magicPoint);
 
-        public void SetPoints(int atk, int hp, int armor)
+        public void SetPoints(int atk, int hp, int armor, int magic = 0)
         {
             _atkPoint = Mathf.Clamp(atk, 0, _atkPointMax);
             _hpPoint = Mathf.Clamp(hp, 0, _hpPointMax);
             _armorPoint = Mathf.Clamp(armor, 0, _armorPointMax);
+            _magicPoint = Mathf.Clamp(magic, 0, MagicMax);
             UpdateInfo();
         }
 
@@ -183,9 +210,17 @@ namespace SowShield
             var main = GameManager.Instance;
             if (main == null)
                 return;
+            var locked = !MagicUnlocked;
+            if (magicLabel)
+                magicLabel.text = locked ? "LOCKED" : $"{_magicPoint}/{MagicMax}";
+            if (lockIcon)
+                lockIcon.enabled = locked;
+            if (magicButton && magicButton.targetGraphic)
+                magicButton.targetGraphic.color = locked ? new Color(0.55f, 0.55f, 0.55f, 1f) : Color.white;
             for (var i = 0; i < Stats.Length && i < costLabels.Length; i++)
                 if (costLabels[i])
-                    costLabels[i].text = CanUpgrade(Stats[i]) ? $"Cost: {StatCost(Stats[i]) * 10}" : "MAX";
+                    costLabels[i].text = Stats[i] == "magic" && locked ? $"Day {MagicUnlockDay}"
+                        : CanUpgrade(Stats[i]) ? $"Cost: {StatCost(Stats[i]) * 10}" : "MAX";
             if (infoLabel && Time.unscaledTime >= _messageUntil)
             {
                 infoLabel.text = $"Coin value now: +{main.CoinReward() * 10}\nEach upgrade costs more";

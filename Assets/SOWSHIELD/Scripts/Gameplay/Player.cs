@@ -37,6 +37,18 @@ namespace SowShield
         [Tooltip("Pedang mengenai monster (goblin, skeleton, mushroom, giant goblin).")]
         public AudioClip hitMonsterClip;
         public AudioClip hurtClip;
+        public AudioClip boomClip;
+
+        [Header("MAGIC (ulti ledakan, sama dengan web)")]
+        [Tooltip("HP boss berkurang sebanyak ini sesuai level magic 1-5; musuh biasa langsung kalah.")]
+        public int[] magicBossDamage = { 25, 44, 63, 81, 100 };
+        public float magicCooldown = 5f;
+        public Sprite[] explosionFrames;
+        public TMPro.TMP_Text magicLabel;
+        [Tooltip("Kilatan putih layar penuh saat MAGIC dilepas.")]
+        public CanvasGroup magicFlash;
+        public int MagicLevel { get; private set; }
+        float _magicCd;
 
         public enum Weapon
         {
@@ -147,6 +159,8 @@ namespace SowShield
 
         void Update()
         {
+            _magicCd = Mathf.Max(_magicCd - Time.deltaTime, 0f);
+            UpdateMagicLabel();
             // Kontrol baru (lihat GameInput): lompat dengan W/↑/Space/Enter/gamepad,
             // serang dengan J/K/X/klik kiri/gamepad, dan cukup ditahan untuk menyerang terus.
             if (PauseMenu.IsPaused || MathQuiz.BlocksInput || UpgradePanel.BlocksInput || GameManager.GameEnded)
@@ -161,6 +175,8 @@ namespace SowShield
             SetCrosshair(CurrentWeapon == Weapon.Bow);
             if (GameInput.SwitchWeaponPressed)
                 ToggleWeapon();
+            if (GameInput.MagicPressed && MagicLevel > 0 && _magicCd <= 0f && !Downed)
+                CastMagic();
             if (CurrentWeapon == Weapon.Bow)
                 UpdateAim();
             if (GameInput.JumpPressed)
@@ -601,6 +617,85 @@ namespace SowShield
                     ShowArmor();
                     break;
             }
+        }
+
+        public void SetMagicLevel(int level)
+        {
+            MagicLevel = Mathf.Clamp(level, 0, magicBossDamage.Length);
+            UpdateMagicLabel();
+        }
+
+        string _magicText;
+
+        void UpdateMagicLabel()
+        {
+            if (!magicLabel)
+                return;
+            magicLabel.enabled = MagicLevel > 0;
+            if (MagicLevel <= 0)
+                return;
+            var ready = _magicCd <= 0f;
+            var text = ready ? $"MAGIC Lv{MagicLevel}: READY  (Q / Y)" : $"MAGIC Lv{MagicLevel}: {_magicCd:0.0}s";
+            if (text == _magicText)
+                return;
+            _magicText = text;
+            magicLabel.text = text;
+            magicLabel.color = ready ? new Color32(0xd9, 0xa0, 0xff, 0xff) : new Color32(0x8a, 0x7a, 0x99, 0xff);
+        }
+
+        /// <summary>
+        /// Ledakan masif: semua musuh biasa langsung kalah, HP boss berkurang magicBossDamage sesuai level magic.
+        /// Ledakan raksasa di posisi pemain, ledakan kecil di seluruh layar, kilatan putih, dan layar bergetar.
+        /// </summary>
+        public void CastMagic()
+        {
+            _magicCd = magicCooldown;
+            var bossDamage = magicBossDamage[Mathf.Clamp(MagicLevel, 1, magicBossDamage.Length) - 1];
+            PlaySfx(boomClip, 1f);
+            var order = sprite ? sprite.GetComponent<SpriteRenderer>().sortingOrder + 30 : 80;
+            SpriteBurst.Spawn(explosionFrames, transform.position + (Vector3)Px.Local(0f, -30f), 7f, 13f, 0f, order);
+            for (var i = 0; i < 7; i++)
+            {
+                var p = new Vector3(Px.U(Random.Range(140f, 1080f) - Px.ScreenW / 2f), Px.U(Px.ScreenH / 2f - Random.Range(430f, 560f)), 0f);
+                SpriteBurst.Spawn(explosionFrames, p, Random.Range(2.2f, 3.4f), 13f, Random.Range(0.05f, 0.35f), order);
+            }
+            if (magicFlash)
+                StartCoroutine(FlashScreen());
+            StartCoroutine(ShakeCamera());
+            foreach (var e in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
+            {
+                if (e is BossEnemy boss)
+                    boss.TakeMagicDamage(bossDamage);
+                else
+                    e.TakeDamage(999999);
+            }
+            Debug.Log($"MAGIC Lv{MagicLevel}: damage boss {bossDamage}");
+        }
+
+        System.Collections.IEnumerator FlashScreen()
+        {
+            magicFlash.transform.SetAsLastSibling();
+            // Waktu nyata: kilatan tetap hilang walau game langsung dijeda / menang (Time.timeScale 0).
+            for (var t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
+            {
+                magicFlash.alpha = 0.85f * (1f - t / 0.5f);
+                yield return null;
+            }
+            magicFlash.alpha = 0f;
+        }
+
+        System.Collections.IEnumerator ShakeCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+                yield break;
+            var start = cam.transform.position;
+            for (var i = 0; i < 8; i++)
+            {
+                cam.transform.position = start + new Vector3(Px.U(Random.Range(-9f, 9f)), Px.U(Random.Range(-7f, 7f)), 0f);
+                yield return new WaitForSecondsRealtime(0.04f);
+            }
+            cam.transform.position = start;
         }
 
         /// <summary>Muat progres tersimpan (SaveGame): status, HP, dan armor (penuh, seperti di awal level).</summary>

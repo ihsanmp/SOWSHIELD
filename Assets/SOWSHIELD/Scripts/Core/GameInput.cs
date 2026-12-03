@@ -24,6 +24,7 @@ namespace SowShield
         static InputAction _menu;
         static InputAction _pause;
         static InputAction _switch;
+        static InputAction _magic;
 
         static void Ensure()
         {
@@ -58,7 +59,12 @@ namespace SowShield
             _switch.AddBinding("<Mouse>/rightButton");
             _switch.AddBinding("<Gamepad>/rightShoulder");
 
+            _magic = new InputAction("Magic", InputActionType.Button);
+            _magic.AddBinding("<Keyboard>/q");
+            _magic.AddBinding("<Gamepad>/buttonNorth");
+
             _move.Enable();
+            _magic.Enable();
             _switch.Enable();
             _jump.Enable();
             _attackKeys.Enable();
@@ -116,6 +122,16 @@ namespace SowShield
             {
                 Ensure();
                 return _switch.WasPressedThisFrame();
+            }
+        }
+
+        /// <summary>Q / tombol Y gamepad: lepaskan MAGIC (ulti ledakan).</summary>
+        public static bool MagicPressed
+        {
+            get
+            {
+                Ensure();
+                return _magic.WasPressedThisFrame();
             }
         }
 

@@ -9,7 +9,7 @@ namespace SowShield
     {
         public int level = 1;
         public int atk, maxHp, armor, hp;
-        public int atkPoints, hpPoints, armorPoints;
+        public int atkPoints, hpPoints, armorPoints, magicPoints;
         public int coin, kills, eliteKills, solved;
     }
 

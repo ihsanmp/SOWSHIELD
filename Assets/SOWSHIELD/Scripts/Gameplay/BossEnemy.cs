@@ -21,7 +21,7 @@ namespace SowShield
         [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
         public float attackWindup = 0.35f;
         // Per tingkat boss (level 5 = tingkat 1 ... level 30 = tingkat 6), sama dengan web.
-        public int[] hpByTier = { 120, 170, 230, 300, 380, 500 };
+        public int[] hpByTier = { 120, 170, 220, 270, 320, 370 }; // +50 tiap boss berikutnya
         public int[] damageByTier = { 8, 11, 13, 15, 18, 22 };
         public int[] defenseByTier = { 3, 4, 5, 6, 6, 7 };
 
@@ -33,6 +33,12 @@ namespace SowShield
         public float fireNearPx = 110f, fireFarPx = 300f;
         [Tooltip("Naga melayang sejauh ini di belakang sasaran supaya apinya tepat mengenai.")]
         public float hoverAheadPx = 200f;
+        [Header("Bola api (naga)")]
+        [Tooltip("Setiap serangan juga menembakkan bola api ke arah pemain (atau depan kandang).")]
+        public bool shootsFireball;
+        public Sprite[] fireballFrames;
+        public Sprite[] explosionFrames;
+        public float fireballSpeedPx = 320f, mouthAheadPx = 120f, mouthUpPx = 135f;
         float _groundY, _altPx, _phaseT;
         string _airState = "";
         bool _airAttack;
@@ -103,6 +109,8 @@ namespace SowShield
                     LandHit();
             }
 
+            if (canFly)
+                IgnorePlayerBody(Airborne || (IgnoringPlayerBody && OverlapsPlayerBody()));
             if (canFly && UpdateFlight(dt))
             {
                 attackArea.Step(transform, Body);
@@ -280,8 +288,57 @@ namespace SowShield
             _attackAnimLeft = attackAnimSeconds;
         }
 
+        void ShootFireball()
+        {
+            var face = animatedSprite.FlipH ? -1f : 1f;
+            var feet = float.NaN;
+            foreach (var col in GetComponents<Collider2D>())
+                if (!col.isTrigger)
+                    feet = col.bounds.min.y;
+            if (float.IsNaN(feet))
+                feet = transform.position.y;
+            var ground = feet - Px.U(_altPx);
+            var mouth = new Vector2(BodyX(this) + face * Px.U(mouthAheadPx), feet + Px.U(mouthUpPx));
+            var target = new Vector2(mouth.x + face * Px.U(260f), ground + Px.U(20f));
+            var farm = FarmBase.Instance;
+            if (Player != null && !Player.Downed)
+            {
+                Vector2 pc = Player.transform.position;
+                foreach (var col in Player.GetComponents<Collider2D>())
+                    if (!col.isTrigger)
+                        pc = col.bounds.center;
+                if (Mathf.Sign(pc.x - mouth.x) == face || Mathf.Abs(pc.x - mouth.x) * Px.PerUnit < 60f)
+                    target = pc;
+            }
+            else if (farm != null && !farm.Destroyed)
+            {
+                target = new Vector2(farm.FrontX, ground + Px.U(30f));
+            }
+            var go = new GameObject("Fireball");
+            go.transform.position = mouth;
+            var fb = go.AddComponent<Fireball>();
+            fb.frames = fireballFrames;
+            fb.explosionFrames = explosionFrames;
+            fb.velocityPx = (target - mouth).normalized * fireballSpeedPx;
+            fb.damage = _damage;
+            fb.groundY = ground;
+            fb.player = Player;
+            fb.sortingOrder = animatedSprite ? animatedSprite.GetComponent<SpriteRenderer>().sortingOrder + 5 : 60;
+        }
+
+        /// <summary>MAGIC pemain: HP boss langsung berkurang sebanyak amount (tanpa dikurangi pertahanan).</summary>
+        public void TakeMagicDamage(int amount)
+        {
+            _currentHp -= amount;
+            BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
+            if (_currentHp <= 0)
+                Die();
+        }
+
         void LandHit()
         {
+            if (shootsFireball)
+                ShootFireball();
             if (_airAttack)
             {
                 _airAttack = false;
@@ -316,8 +373,9 @@ namespace SowShield
 
         void Die()
         {
-            DropItem(new Vector3(16f, 0f, 0f));
-            DropItem(new Vector3(-16f, 0f, 0f));
+            // Naga yang kalah di udara: koinnya jatuh di tanah supaya bisa diambil.
+            DropItem(new Vector3(16f, _altPx, 0f));
+            DropItem(new Vector3(-16f, _altPx, 0f));
             if (GameManager.Instance != null)
                 GameManager.Instance.AddKill();
             Destroy(gameObject);

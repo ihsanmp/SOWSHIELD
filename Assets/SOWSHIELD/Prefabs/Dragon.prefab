@@ -131,7 +131,7 @@ MonoBehaviour:
   attackRangePx: 150
   attackCooldown: 1.8
   attackWindup: 0.42
-  hpByTier: 78000000aa000000e60000002c0100007c010000f4010000
+  hpByTier: 78000000aa000000dc0000000e0100004001000072010000
   damageByTier: 080000000b0000000d0000000f0000001200000016000000
   defenseByTier: 030000000400000005000000060000000600000007000000
   canFly: 1
@@ -143,6 +143,26 @@ MonoBehaviour:
   fireNearPx: 110
   fireFarPx: 300
   hoverAheadPx: 200
+  shootsFireball: 1
+  fireballFrames:
+  - {fileID: 21300000, guid: ca059d8fc70759743bd598562df17ff0, type: 3}
+  - {fileID: 21300000, guid: f8f9d0028459ab249b7d024cc0bb5ca5, type: 3}
+  - {fileID: 21300000, guid: 188bee88c03a5fc43886ea61ed4dc7f3, type: 3}
+  - {fileID: 21300000, guid: 7d0856ff90784d240b51a9c5909d12bb, type: 3}
+  explosionFrames:
+  - {fileID: 21300000, guid: 15a6215a70afb1d43ac7dcfb9b9a161b, type: 3}
+  - {fileID: 21300000, guid: c2cfddfe1e6558f4fbae0cad914b5954, type: 3}
+  - {fileID: 21300000, guid: 87594818c23617940adc3f18085bff18, type: 3}
+  - {fileID: 21300000, guid: 1f1e75de84ac277479238626edc10232, type: 3}
+  - {fileID: 21300000, guid: 45ee335297049504d9e493c3aa8722f6, type: 3}
+  - {fileID: 21300000, guid: bfa2dbbebaf12894381236691c1d17a4, type: 3}
+  - {fileID: 21300000, guid: da1c57c9daa77d74bb60ad1416af8eeb, type: 3}
+  - {fileID: 21300000, guid: c481d0466d6705c4b909f19d715f5eb0, type: 3}
+  - {fileID: 21300000, guid: d17a09b0e3931f548b61180487841495, type: 3}
+  - {fileID: 21300000, guid: c575c5ff58a86f7498a8a87cf989d3bd, type: 3}
+  fireballSpeedPx: 320
+  mouthAheadPx: 120
+  mouthUpPx: 135
   attackArea:
     centerPx: {x: 22, y: -63.5}
     sizePx: {x: 340, y: 125}

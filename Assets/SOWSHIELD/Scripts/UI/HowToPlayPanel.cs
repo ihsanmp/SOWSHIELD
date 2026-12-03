@@ -44,7 +44,8 @@ namespace SowShield
             "<b>Right Click</b> or <b>RB</b><pos=52%>Switch sword / bow (aim with the mouse)\n" +
             "<b>P</b>, <b>Esc</b> or <b>Pause button</b><pos=52%>Pause menu (continue, settings)\n" +
             "<b>F11</b><pos=52%>Toggle fullscreen\n" +
-            "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack, RB: bow, right stick: aim";
+            "<b>Q</b> or <b>Y</b><pos=52%>MAGIC blast (once unlocked in STATUS)\n" +
+            "<b>Gamepad</b><pos=52%>Stick: move, A: jump, X: attack, RB: bow, right stick: aim, Y: magic";
 
         public const string RightColumn =
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
@@ -54,7 +55,8 @@ namespace SowShield
             "•  Enemies march to your chicken coop (BASE bar). If the coop drops to 0, it's game over.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
-            "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Each upgrade costs more.\n" +
+            "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>, each up to level 20. Each upgrade costs more.\n" +
+            "•  <b>MAGIC</b> unlocks on day 10 (up to level 5): a massive blast that wipes out all enemies and hits bosses for 25 to 100 HP. 5 s cooldown.\n" +
             "•  The game is paused while STATUS is open; upgrades need no math question.\n" +
             "•  Each Defense point cuts the damage you take by 5% (up to 50%) and gives <b>armor</b> (+10): enemy hits wear the armor down before your hearts. Armor is full again at each new level.\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +

@@ -38,6 +38,44 @@ namespace SowShield
             Body.bodyType = RigidbodyType2D.Kinematic;
         }
 
+        bool _ignoringPlayer;
+
+        /// <summary>
+        /// Monster terbang (dan naga saat terbang / mendarat) dipindah langsung lewat posisi. Kalau badannya menimpa
+        /// pemain, tabrakan mendorong pemain masuk ke tanah. Selama itu badan tidak bertabrakan dengan pemain;
+        /// serangan tetap memakai area serang. Sama dengan web (Enemy1.gd / enemy_3.gd).
+        /// </summary>
+        protected void IgnorePlayerBody(bool ignore)
+        {
+            if (ignore == _ignoringPlayer || Player == null)
+                return;
+            _ignoringPlayer = ignore;
+            foreach (var mine in GetComponents<Collider2D>())
+                if (!mine.isTrigger)
+                    foreach (var theirs in Player.GetComponents<Collider2D>())
+                        if (!theirs.isTrigger)
+                            Physics2D.IgnoreCollision(mine, theirs, ignore);
+        }
+
+        protected bool IgnoringPlayerBody => _ignoringPlayer;
+
+        /// <summary>Badan (collider non-trigger) bertumpuk mendatar dengan badan pemain.</summary>
+        protected bool OverlapsPlayerBody()
+        {
+            if (Player == null)
+                return false;
+            Bounds? mine = null, theirs = null;
+            foreach (var c in GetComponents<Collider2D>())
+                if (!c.isTrigger)
+                    mine = c.bounds;
+            foreach (var c in Player.GetComponents<Collider2D>())
+                if (!c.isTrigger)
+                    theirs = c.bounds;
+            if (mine == null || theirs == null)
+                return false;
+            return Mathf.Abs(mine.Value.center.x - theirs.Value.center.x) < mine.Value.extents.x + theirs.Value.extents.x + Px.U(2f);
+        }
+
         protected Player FindPlayer() => GameManager.Instance != null ? GameManager.Instance.player : FindAnyObjectByType<Player>();
 
         /// <summary>Jarak antar titik asal dalam piksel Godot.</summary>

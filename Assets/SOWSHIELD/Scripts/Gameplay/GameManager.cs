@@ -181,7 +181,9 @@ namespace SowShield
                 player.LoadSaved(s);
             var up = FindFirstObjectByType<UpgradePanel>(FindObjectsInactive.Include);
             if (up)
-                up.SetPoints(s.atkPoints, s.hpPoints, s.armorPoints);
+                up.SetPoints(s.atkPoints, s.hpPoints, s.armorPoints, s.magicPoints);
+            if (player)
+                player.SetMagicLevel(s.magicPoints);
             if (quiz)
                 quiz.SetSolved(s.solved);
             Debug.Log($"[SaveGame] Lanjut dari level {s.level}");
@@ -206,7 +208,7 @@ namespace SowShield
                 solved = quiz ? quiz.Solved : 0,
             };
             if (up)
-                (data.atkPoints, data.hpPoints, data.armorPoints) = up.Points;
+                (data.atkPoints, data.hpPoints, data.armorPoints, data.magicPoints) = up.Points;
             SaveGame.Save(data);
         }
 

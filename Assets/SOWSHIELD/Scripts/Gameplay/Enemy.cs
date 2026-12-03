@@ -87,6 +87,7 @@ namespace SowShield
             _baseCooldown = Mathf.Max(_baseCooldown - Time.fixedDeltaTime, 0f);
             if (flying)
             {
+                IgnorePlayerBody(true);
                 Fly(Time.fixedDeltaTime);
                 return;
             }

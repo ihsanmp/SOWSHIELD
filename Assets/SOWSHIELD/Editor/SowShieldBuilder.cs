@@ -546,6 +546,13 @@ namespace SowShield.EditorTools
             boss.bossTitle = title;
             boss.monster = true;
             boss.canFly = canFly;
+            // Naga (bisa terbang) juga menembakkan bola api (alat/buat_magic.py di proyek web).
+            boss.shootsFireball = canFly;
+            if (canFly)
+            {
+                boss.fireballFrames = MonsterFrames("fireball", "run");
+                boss.explosionFrames = MonsterFrames("explosion", "run");
+            }
             boss.footOffsetPx = 3.5f;
             boss.attackArea = new AreaBox { centerPx = new Vector2(22f, feetY - bodyH / 2f), sizePx = new Vector2(range * 2f + 40f, bodyH + 5f) };
             return SavePrefab(root, name);
@@ -1047,6 +1054,10 @@ namespace SowShield.EditorTools
             var a = restart.gameObject.AddComponent<MenuActions>();
             a.kind = MenuActions.Kind.LoadScene;
             a.sceneName = SceneNames.Gameplay;
+            // Ada simpanan progres: RESTART tampil sebagai CONTINUE (melanjutkan dari level terakhir yang tersimpan).
+            var goMenu = restart.gameObject.AddComponent<GameOverMenu>();
+            goMenu.restartImage = restart.targetGraphic as Image;
+            goMenu.continueSprite = S("UI/continue_terang.png");
             var menu = IconButton(ui, "backtomenu", S("game over/ui game over 2 r1.png"), 450f, 324f, 508f * 0.4f, 231f * 0.3f, 0.4f, 0.3f);
             var b = menu.gameObject.AddComponent<MenuActions>();
             b.kind = MenuActions.Kind.LoadScene;
@@ -1190,6 +1201,16 @@ namespace SowShield.EditorTools
             p.weaponLabel = TextAt(hud, "WeaponLabel", "WEAPON: SWORD", 12f, 90f, 320f, 20f, 13f, Yellow,
                 TextAlignmentOptions.MidlineLeft);
             p.weaponLabel.GetComponent<TextOutline>().outlineWidth = 0.3f;
+            // MAGIC: label status/cooldown di bawah label senjata, kilatan putih layar penuh, gambar dan suara ledakan.
+            p.magicLabel = TextAt(hud, "MagicLabel", "", 12f, 108f, 320f, 20f, 13f, Yellow, TextAlignmentOptions.MidlineLeft);
+            p.magicLabel.GetComponent<TextOutline>().outlineWidth = 0.3f;
+            p.magicLabel.enabled = false;
+            var flash = ImageAt(hud, "MagicFlash", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(1f, 0.95f, 0.8f, 1f));
+            p.magicFlash = flash.gameObject.AddComponent<CanvasGroup>();
+            p.magicFlash.alpha = 0f;
+            p.magicFlash.blocksRaycasts = false;
+            p.explosionFrames = MonsterFrames("explosion", "run");
+            p.boomClip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Audio/sfx_ledakan.wav");
             // Ikon matahari + angka hari diganti progress bar 10 level di tengah atas.
             var levelBar = BuildLevelBar(hud);
             BuildBossHpBar(hud);
@@ -1223,10 +1244,11 @@ namespace SowShield.EditorTools
             // Upgrade
             // Transparan: latar abu-abu (tiruan latar bawaan Panel Godot) terlihat sebagai bingkai di sekitar gambar panel.
             // Tetap menangkap klik supaya klik di sekitar panel tidak tembus ke game.
-            var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 290f, Color.clear);
+            var upPanel = ImageAt(hud, "UpgradePanel", null, 922f, 40f, 152f, 350f, Color.clear);
             upPanel.raycastTarget = true;
             // Judul "STATUS" (gambar aslinya bertuliskan "SETTINGS"; dibuat dengan alat/judul_status.py).
-            ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/status_panel.png"), 1f, -2f, 150f, 240f);
+            // Gambar 500x1000 dengan baris ke-4 MAGIC (alat/buat_magic.py di proyek web), tampil x0,3.
+            ImageAt(upPanel.transform, "UIUpgradePanel", S("UI Upgrade/status_panel.png"), 1f, -2f, 150f, 300f);
             var atkL = TextAt(upPanel.transform, "AtkPoint", "0", 36f, 68f, 36f, 23f, 16f, Color.white);
             var hpL = TextAt(upPanel.transform, "HeathPoint", "0", 36f, 130f, 37f, 23f, 16f, Color.white);
             var arL = TextAt(upPanel.transform, "ArmorPoint", "0", 36f, 188f, 45f, 23f, 16f, Color.white);
@@ -1238,12 +1260,16 @@ namespace SowShield.EditorTools
             upgrade.atkButton = IconButton(upPanel.transform, "Atk", upIcon, 88f, 80f, 51.6f, 21.4f, 0.2f, 0.2f);
             upgrade.healthButton = IconButton(upPanel.transform, "Health", upIcon, 88f, 139f, 51.6f, 21.4f, 0.2f, 0.2f);
             upgrade.armorButton = IconButton(upPanel.transform, "Armor", upIcon, 88f, 201f, 51.6f, 21.4f, 0.2f, 0.2f);
-            upgrade.backButton = IconButton(upPanel.transform, "Back", S("settings/Back1.png"), 23f, 246f, 101.6f, 43.2f, 0.2f, 0.2f);
-            // Biaya di bawah tiap tombol UPGRADE, nilai koin di bawah BACK.
-            upgrade.costLabels = new[] { 80f, 139f, 201f }
-                .Select((y, i) => TextAt(upPanel.transform, "Cost" + i, "Cost: 10", 80f, y + 21f, 68f, 14f, 11f, Yellow, TextAlignmentOptions.Center))
+            upgrade.magicLabel = TextAt(upPanel.transform, "MagicPoint", "LOCKED", 36f, 248f, 60f, 23f, 16f, Color.white);
+            upgrade.magicButton = IconButton(upPanel.transform, "Magic", upIcon, 88f, 261f, 51.6f, 21.4f, 0.2f, 0.2f);
+            upgrade.lockIcon = ImageAt(upPanel.transform, "Lock", S("UI/lock_icon.png"), 102f, 230f, 28f, 26f);
+            upgrade.backButton = IconButton(upPanel.transform, "Back", S("settings/Back1.png"), 23f, 306f, 101.6f, 43.2f, 0.2f, 0.2f);
+            // Biaya di bawah angka level tiap baris (di bawah tombol UPGRADE menimpa ikon baris berikutnya),
+            // nilai koin di bawah BACK. Sama dengan web (upgrade_panel.gd).
+            upgrade.costLabels = new[] { 68f, 130f, 188f, 248f }
+                .Select((y, i) => TextAt(upPanel.transform, "Cost" + i, "Cost: 10", 16f, y + 22f, 68f, 14f, 11f, Yellow, TextAlignmentOptions.Center))
                 .Cast<TMP_Text>().ToArray();
-            var info = ImageAt(upPanel.transform, "Info", null, 4f, 292f, 144f, 34f, new Color(0.16f, 0.07f, 0.02f, 0.85f));
+            var info = ImageAt(upPanel.transform, "Info", null, 4f, 352f, 144f, 34f, new Color(0.16f, 0.07f, 0.02f, 0.85f));
             upgrade.infoLabel = TextAt(info.transform, "Label", "", 0f, 0f, 144f, 34f, 11f, Body, TextAlignmentOptions.Center);
             upPanel.gameObject.SetActive(false);
 
