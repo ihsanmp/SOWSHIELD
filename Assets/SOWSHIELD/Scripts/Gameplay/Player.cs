@@ -95,6 +95,13 @@ namespace SowShield
 
         public int CurrentHp { get; private set; }
 
+        /// <summary>Nyawa habis: pemain jatuh (tidak bisa bergerak dan tidak bisa diserang) sambil menjawab kuis yang
+        /// satu tingkat lebih sulit; game tetap berjalan. Benar: bangkit dengan setengah HP. EXIT: game over.</summary>
+        public bool Downed { get; private set; }
+        const float ReviveInvuln = 1.5f; // detik kebal setelah bangkit
+        float _invulnUntil;
+        readonly List<(SpriteRenderer renderer, Color color)> _downedTint = new List<(SpriteRenderer, Color)>();
+
         Rigidbody2D _body;
         ContactFilter2D _floorFilter;
         bool _jumpQueued;
@@ -174,6 +181,15 @@ namespace SowShield
         {
             var dt = Time.fixedDeltaTime;
             var velocity = _body.linearVelocity;
+            if (Downed)
+            {
+                // Jatuh: diam di tempat (tetap kena gravitasi), tidak bergerak dan tidak menyerang.
+                velocity.x = 0f;
+                if (!IsOnFloor())
+                    velocity.y -= Px.U(gravity) * dt;
+                _body.linearVelocity = velocity;
+                return;
+            }
             HandleMovement(ref velocity, dt);
             HandleJump(ref velocity);
             if (CurrentWeapon == Weapon.Bow)
@@ -473,6 +489,8 @@ namespace SowShield
 
         public void TakeDamage(int amount)
         {
+            if (Downed || Time.time < _invulnUntil)
+                return;
             var reduction = 1f - armor * 0.05f;
             if (reduction < 0.5f)
                 reduction = 0.5f;
@@ -500,7 +518,51 @@ namespace SowShield
             PlaySfx(hurtClip, 0.7f);
             Debug.Log("Player kena serang: -" + reduced);
             if (CurrentHp <= 0)
+                FallDown();
+        }
+
+        void FallDown()
+        {
+            CurrentHp = 0;
+            if (hpBar)
+                hpBar.SetHp(CurrentHp);
+            var quiz = GameManager.Instance != null ? GameManager.Instance.quiz : null;
+            if (quiz == null || MathQuiz.IsOpen)
+            {
                 GameOver();
+                return;
+            }
+            Downed = true;
+            _attackQueued = false;
+            attackArea.Monitoring = false;
+            if (sprite)
+                sprite.Play("idle");
+            // Pemain tampak pudar selama jatuh.
+            _downedTint.Clear();
+            foreach (var r in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                _downedTint.Add((r, r.color));
+                r.color = r.color * new Color(0.6f, 0.6f, 0.6f, 0.55f);
+            }
+            Debug.Log("Pemain jatuh: kuis bangkit (game tetap berjalan)");
+            quiz.Ask("YOU FELL!", "Answer correctly to get back up with half your HP.\nThe game keeps running!",
+                false, Revive, false, 1, "Press R to try again, quick!");
+        }
+
+        void Revive()
+        {
+            if (!Downed)
+                return;
+            Downed = false;
+            CurrentHp = Mathf.CeilToInt(maxHp / 2f / 5f) * 5;
+            _invulnUntil = Time.time + ReviveInvuln;
+            foreach (var (r, c) in _downedTint)
+                if (r)
+                    r.color = c;
+            _downedTint.Clear();
+            if (hpBar)
+                hpBar.SetHp(CurrentHp);
+            Debug.Log($"Pemain bangkit: HP {CurrentHp}/{maxHp}");
         }
 
         void GameOver()

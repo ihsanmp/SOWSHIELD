@@ -74,7 +74,8 @@ namespace SowShield
             _baseCooldown = Mathf.Max(_baseCooldown - Time.fixedDeltaTime, 0f);
             var farm = FarmBase.Instance;
             var dxPx = Player != null ? (BodyX(Player) - BodyX(this)) * Px.PerUnit : float.PositiveInfinity;
-            if (Player != null && Mathf.Abs(dxPx) <= engageRange)
+            // Pemain yang jatuh (nyawa habis, sedang menjawab kuis) diabaikan: musuh terus ke kandang.
+            if (Player != null && !Player.Downed && Mathf.Abs(dxPx) <= engageRange)
             {
                 var moveDir = Mathf.Sign(dxPx);
                 var velocity = moveDir * speed;

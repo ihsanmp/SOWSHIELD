@@ -14,8 +14,11 @@ namespace SowShield
     /// di antara hari (pemulihan HP). Upgrade di panel STATUS tidak memakai kuis.
     /// - Soal makin sulit seiring hari dan jumlah jawaban benar (7 tingkat). Setiap soal hanya satu operasi,
     ///   paling sulit sampai perkalian dan pembagian (tanpa operasi campuran atau kuadrat).
-    /// - Benar: aksi dijalankan. Salah: nyawa tidak bertambah, muncul REFRESH (soal baru) dan EXIT (akhiri permainan).
-    /// - Selama kuis terbuka, waktu game berhenti. Tombol 1-4 memilih jawaban, R = refresh,
+    /// - Benar: aksi dijalankan. Salah: nyawa tidak bertambah, muncul TRY AGAIN (ikon panah melingkar, soal baru)
+    ///   dan EXIT (akhiri permainan).
+    /// - Kuis saat nyawa habis (Player): satu tingkat lebih sulit dan waktu game TIDAK berhenti; musuh terus berjalan
+    ///   selama pemain berpikir. Kuis ditutup sendiri bila kandang hancur atau permainan menang.
+    /// - Kuis lain: selama terbuka, waktu game berhenti. Tombol 1-4 memilih jawaban, R = refresh,
     ///   Esc = batal (hanya untuk upgrade).
     /// Sama dengan versi web (modifikasi/math_quiz.gd).
     /// </summary>
@@ -50,6 +53,9 @@ namespace SowShield
 
         readonly int[] _values = new int[4];
         Action _onCorrect;
+        bool _pauseGame = true; // false: game tetap berjalan selama kuis terbuka
+        int _levelBonus; // tambahan tingkat kesulitan (kuis nyawa habis: +1)
+        string _wrongNote = "No HP added.";
         bool _canCancel;
         bool _locked;
         int _answer;
@@ -74,16 +80,21 @@ namespace SowShield
             IsOpen = false;
         }
 
-        public void Ask(string title, string subtitle, bool canCancel, Action onCorrect)
+        public void Ask(string title, string subtitle, bool canCancel, Action onCorrect,
+            bool pauseGame = true, int levelBonus = 0, string wrongNote = "No HP added.")
         {
             if (IsOpen)
                 return;
             _onCorrect = onCorrect;
             _canCancel = canCancel;
+            _pauseGame = pauseGame;
+            _levelBonus = levelBonus;
+            _wrongNote = wrongNote;
             titleLabel.text = title;
             subtitleLabel.text = subtitle;
             IsOpen = true;
-            Time.timeScale = 0f;
+            if (pauseGame)
+                Time.timeScale = 0f;
             overlay.SetActive(true);
             overlay.transform.SetAsLastSibling();
             NewQuestion();
@@ -94,7 +105,7 @@ namespace SowShield
             var day = GameManager.Instance != null ? GameManager.Instance.DayCount : 1;
             var level = Mathf.Clamp(1 + (day - 1) / 2 + Solved / 3, 1, MaxLevel);
             // Pilihan QUIZ di Settings: EASY / NORMAL / HARD.
-            return GameSettings.AdjustQuizLevel(level, MaxLevel);
+            return Mathf.Clamp(GameSettings.AdjustQuizLevel(level, MaxLevel) + _levelBonus, 1, MaxLevel);
         }
 
         static int R(int min, int maxInclusive) => UnityEngine.Random.Range(min, maxInclusive + 1);
@@ -234,7 +245,7 @@ namespace SowShield
             else
             {
                 choices[index].targetGraphic.color = Bad;
-                feedbackLabel.text = $"Wrong! The answer is {_answer}. No HP added.";
+                feedbackLabel.text = $"Wrong! The answer is {_answer}. {_wrongNote}";
                 feedbackLabel.color = Bad;
                 refreshButton.gameObject.SetActive(true);
                 exitButton.gameObject.SetActive(true);
@@ -254,7 +265,8 @@ namespace SowShield
             IsOpen = false;
             LastClosedFrame = Time.frameCount;
             overlay.SetActive(false);
-            Time.timeScale = PauseMenu.IsPaused ? 0f : 1f;
+            if (_pauseGame)
+                Time.timeScale = PauseMenu.IsPaused ? 0f : 1f;
             if (success)
                 _onCorrect?.Invoke();
         }
@@ -270,6 +282,15 @@ namespace SowShield
         {
             if (!IsOpen)
                 return;
+            // Kuis tanpa jeda: bila permainan berakhir (kandang hancur / menang) selama kuis terbuka, kuis ditutup
+            // tanpa melanjutkan game di balik layar akhir.
+            if (!_pauseGame && GameManager.GameEnded)
+            {
+                IsOpen = false;
+                LastClosedFrame = Time.frameCount;
+                overlay.SetActive(false);
+                return;
+            }
             var kb = Keyboard.current;
             if (kb == null)
                 return;

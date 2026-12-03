@@ -962,7 +962,11 @@ namespace SowShield.EditorTools
                 .Select(i => BrownButton(panel.transform, "Choice" + (i + 1), "", left + (i % 2) * (bw + gap), 168f + (i / 2) * (bh + 12f), bw, bh, 24f))
                 .ToArray();
             quiz.feedbackLabel = TextAt(panel.transform, "Feedback", "", 20f, 290f, w - 40f, 34f, 17f, Body, TextAlignmentOptions.Center);
-            quiz.refreshButton = BrownButton(panel.transform, "Refresh", "REFRESH", left, 334f, bw, 48f, 22f);
+            quiz.refreshButton = BrownButton(panel.transform, "Refresh", "TRY AGAIN", left, 334f, bw, 48f, 22f);
+            // Ikon panah melingkar (alat/buat_ikon_ulang.py di proyek web) di kiri teks; teks digeser sedikit ke kanan.
+            var tryLabel = quiz.refreshButton.transform.Find("Label").GetComponent<RectTransform>();
+            tryLabel.anchoredPosition += new Vector2(16f, 0f);
+            ImageAt(quiz.refreshButton.transform, "Icon", S("UI/try_again.png"), 30f, 12f, 24f, 24f);
             quiz.exitButton = BrownButton(panel.transform, "Exit", "EXIT", left + bw + gap, 334f, bw, 48f, 22f);
             overlay.transform.SetAsLastSibling();
             overlay.gameObject.SetActive(false);

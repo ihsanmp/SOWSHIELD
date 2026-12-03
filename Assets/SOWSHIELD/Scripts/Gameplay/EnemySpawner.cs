@@ -23,8 +23,12 @@ namespace SowShield
         [Tooltip("Tempat musuh baru diletakkan (node Main di game asli).")]
         public Transform enemyParent;
 
+        // Musuh makin banyak tiap level: 3 di level 1, +2 tiap level (21 di level 10), dan datang makin rapat.
         public const int BaseEnemies = 3;
-        public const int MaxEnemies = 12;
+        public const int EnemiesPerLevel = 2;
+        public const int MaxEnemies = 21;
+        const float SpawnIntervalStep = 0.15f; // jeda antar musuh berkurang 0,15 detik tiap level
+        const float MinSpawnInterval = 1.6f;
         public const int BossEvery = 5;
 
         int _spawnCount;
@@ -34,7 +38,9 @@ namespace SowShield
         /// <summary>True selama menunggu StartLevel() (awal permainan dan saat pergantian hari).</summary>
         public bool LevelDone { get; private set; } = true;
 
-        public static int EnemiesForLevel(int level) => Mathf.Min(BaseEnemies + level - 1, MaxEnemies);
+        public static int EnemiesForLevel(int level) => Mathf.Min(BaseEnemies + EnemiesPerLevel * (level - 1), MaxEnemies);
+
+        public float SpawnIntervalFor(int level) => Mathf.Max(MinSpawnInterval, spawnInterval - SpawnIntervalStep * (level - 1));
         public bool HasBoss(int level) => level % BossEvery == 0;
 
         /// <summary>Peluang monster: 15% per level di atas level 2, paling banyak 60% (sama dengan web).</summary>
@@ -75,7 +81,7 @@ namespace SowShield
             if (_spawnTimer <= 0f && _spawnCount < EnemiesForLevel(Level))
             {
                 SpawnEnemy();
-                _spawnTimer = spawnInterval;
+                _spawnTimer = SpawnIntervalFor(Level);
                 _spawnCount += 1;
             }
             if (HasBoss(Level) && !_bossSpawned)

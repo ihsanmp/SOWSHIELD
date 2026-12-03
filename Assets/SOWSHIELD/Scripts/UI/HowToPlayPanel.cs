@@ -32,8 +32,9 @@ namespace SowShield
         public const string LeftColumn =
             "<color=#ffd257><b>GOAL</b></color>\n" +
             "Protect the farm for <b>10 days</b> (10 levels). The bar at the top shows your progress.\n" +
-            "•  Each day a wave of enemies comes: 3 on day 1 and one more every day. Defeat them all to start the next day.\n" +
+            "•  Each day a wave of enemies comes: 3 on day 1 and two more every day, arriving faster. Defeat them all to start the next day.\n" +
             "•  Between days, answer a math question correctly to restore your HP to full.\n" +
+            "•  If your HP runs out you fall: answer a harder math question to get back up with half your HP. The game does NOT pause while you think!\n" +
             "•  Clear day 10 to win!\n\n" +
             "<color=#ffd257><b>CONTROLS</b></color>\n" +
             "<b>A / D</b> or <b>Left / Right Arrow</b><pos=52%>Move left / right\n" +
@@ -48,7 +49,7 @@ namespace SowShield
             "<color=#ffd257><b>ENEMIES</b></color>\n" +
             "•  Soldiers and tougher elites attack each day and get stronger every level (DIFFICULTY in Settings).\n" +
             "•  Monsters join from day 3. Day 5 brings a <b>boss</b>, day 10 a <b>giant goblin</b>. Bosses drop 2 coins.\n" +
-            "•  Enemies march to your chicken coop (BASE bar). If the coop or your HP drops to 0, it's game over.\n\n" +
+            "•  Enemies march to your chicken coop (BASE bar). If the coop drops to 0, it's game over.\n\n" +
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
             "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>. Each upgrade costs more.\n" +
