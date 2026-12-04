@@ -177,7 +177,9 @@ namespace SowShield
                 ToggleWeapon();
             if (GameInput.MagicPressed && MagicLevel > 0 && _magicCd <= 0f && !Downed)
                 CastMagic();
-            if (CurrentWeapon == Weapon.Bow)
+            if (_castT > 0f)
+                UpdateCastPose(Time.deltaTime);
+            else if (CurrentWeapon == Weapon.Bow)
                 UpdateAim();
             if (GameInput.JumpPressed)
                 _jumpQueued = true;
@@ -210,7 +212,13 @@ namespace SowShield
             }
             HandleMovement(ref velocity, dt);
             HandleJump(ref velocity);
-            if (CurrentWeapon == Weapon.Bow)
+            if (_castT > 0f)
+            {
+                // Pose MAGIC: tidak menyerang sampai pose selesai.
+                _bowCooldownLeft = Mathf.Max(_bowCooldownLeft - dt, 0f);
+                _attackQueued = false;
+            }
+            else if (CurrentWeapon == Weapon.Bow)
                 HandleBow(dt);
             else
                 HandleAttack();
@@ -279,23 +287,26 @@ namespace SowShield
         void UpdateWeaponUI()
         {
             var isBow = CurrentWeapon == Weapon.Bow;
+            var casting = _castT > 0f;
             if (bow)
-                bow.enabled = isBow;
+                bow.enabled = isBow && !casting;
             if (arm)
-                arm.enabled = isBow;
+                arm.enabled = isBow || casting;
             if (armBack)
-                armBack.enabled = isBow;
+                armBack.enabled = isBow && !casting;
             if (drawHand)
-                drawHand.enabled = isBow;
+                drawHand.enabled = isBow && !casting;
             if (archer)
             {
-                archer.enabled = isBow;
+                archer.enabled = isBow || casting;
                 var original = sprite ? sprite.GetComponent<SpriteRenderer>() : null;
                 if (original)
-                    original.enabled = !isBow;
+                    original.enabled = !(isBow || casting);
             }
             if (nockedArrow)
-                nockedArrow.enabled = isBow && _bowCooldownLeft <= 0f;
+                nockedArrow.enabled = isBow && !casting && _bowCooldownLeft <= 0f;
+            if (_glow)
+                _glow.enabled = casting;
             if (weaponLabel)
                 weaponLabel.text = isBow ? "WEAPON: BOW" : "WEAPON: SWORD"; // tombol ganti senjata ada di HOW TO PLAY
             SetCrosshair(isBow);
@@ -552,6 +563,7 @@ namespace SowShield
             }
             Downed = true;
             _attackQueued = false;
+            EndCastPose();
             attackArea.Monitoring = false;
             if (sprite)
                 sprite.Play("idle");
@@ -650,6 +662,7 @@ namespace SowShield
         public void CastMagic()
         {
             _magicCd = magicCooldown;
+            StartCastPose();
             var bossDamage = magicBossDamage[Mathf.Clamp(MagicLevel, 1, magicBossDamage.Length) - 1];
             PlaySfx(boomClip, 1f);
             var order = sprite ? sprite.GetComponent<SpriteRenderer>().sortingOrder + 30 : 80;
@@ -699,6 +712,121 @@ namespace SowShield
         }
 
         /// <summary>Muat progres tersimpan (SaveGame): status, HP, dan armor (penuh, seperti di awal level).</summary>
+        // ------------------------------------------------------------------ pose MAGIC
+
+        /// <summary>
+        /// Pose melancarkan MAGIC: satu tangan dijulurkan ke depan dengan cahaya sihir di telapaknya (badan tanpa lengan
+        /// "archer" + lengan "arm", sama dengan rig busur). Selama pose ini pemain tidak menyerang; setelah selesai pemain
+        /// otomatis kembali memegang senjata yang terakhir dipakai (pedang atau busur). Sama dengan web (Player1.tres.gd).
+        /// </summary>
+        const float CastPoseTime = 0.65f;
+        const float CastRaiseTime = 0.1f;
+        /// <summary>Lengan sedikit menghadap ke atas (radian, 0 = lurus ke depan; positif = ke bawah seperti Godot).</summary>
+        const float CastAngle = -0.12f;
+        float _castT;
+        float _castDir = 1f;
+        SpriteRenderer _glow;
+        static Sprite _glowSprite;
+
+        /// <summary>Sedang berpose melancarkan MAGIC.</summary>
+        public bool Casting => _castT > 0f;
+
+        void StartCastPose()
+        {
+            if (archer == null || arm == null)
+                return;
+            if (sprite && sprite.Animation == "attack")
+            {
+                attackArea.Monitoring = false;
+                sprite.Play("idle");
+            }
+            _castDir = CurrentWeapon == Weapon.Bow ? (_aim.x < 0f ? -1f : 1f) : (sprite && sprite.FlipH ? -1f : 1f);
+            _castT = CastPoseTime;
+            if (_glow == null)
+            {
+                var go = new GameObject("MagicGlow");
+                go.transform.SetParent(arm.transform.parent, false);
+                _glow = go.AddComponent<SpriteRenderer>();
+                _glow.sprite = GlowSprite();
+                _glow.sharedMaterial = arm.sharedMaterial;
+                _glow.sortingLayerID = arm.sortingLayerID;
+                _glow.sortingOrder = arm.sortingOrder + 4;
+            }
+            UpdateWeaponUI();
+            UpdateCastPose(0f);
+        }
+
+        void EndCastPose()
+        {
+            if (_castT <= 0f)
+                return;
+            _castT = 0f;
+            UpdateWeaponUI();
+        }
+
+        void UpdateCastPose(float dt)
+        {
+            _castT = Mathf.Max(_castT - dt, 0f);
+            if (_castT <= 0f)
+            {
+                UpdateWeaponUI(); // kembali memegang senjata terakhir
+                return;
+            }
+            var elapsed = CastPoseTime - _castT;
+            var raise = Mathf.Clamp01(elapsed / CastRaiseTime);
+            // Lengan berayun dari menggantung (hampir lurus ke bawah) ke depan.
+            var a = Mathf.Lerp(1.35f, CastAngle, 1f - (1f - raise) * (1f - raise));
+            var dir = new Vector2(_castDir * Mathf.Cos(a), -Mathf.Sin(a));
+            Vector2 shoulder = Px.Local(shoulderPx.x + _castDir * shoulderSidePx, shoulderPx.y);
+            if (sprite)
+                sprite.FlipH = _castDir < 0f;
+            if (archer)
+            {
+                archer.flipX = _castDir < 0f;
+                _archerTime += dt;
+                if (archerFrames != null && archerFrames.Length > 0)
+                    archer.sprite = archerFrames[(int)(_archerTime * 2f) % archerFrames.Length];
+            }
+            arm.transform.localPosition = shoulder;
+            arm.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            arm.transform.localScale = Vector3.one;
+            if (_glow)
+            {
+                var pulse = 1f + 0.18f * Mathf.Sin(elapsed * 40f);
+                _glow.transform.localPosition = (Vector3)(shoulder + dir * Px.U(armLengthPx + 2.5f));
+                _glow.transform.localScale = Vector3.one * (raise * pulse);
+                // Memudar di 0,15 detik terakhir.
+                _glow.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_castT / 0.15f));
+            }
+        }
+
+        /// <summary>Cahaya sihir 15x15: inti putih, pinggir ungu (sama dengan warna tulisan MAGIC).</summary>
+        static Sprite GlowSprite()
+        {
+            if (_glowSprite)
+                return _glowSprite;
+            const int size = 15;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var c = (size - 1) / 2f;
+            var purple = new Color32(0xb0, 0x6b, 0xff, 0xff);
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var d = new Vector2(x - c, y - c).magnitude / c;
+                if (d > 1f)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+                var col = Color.Lerp(new Color(1f, 0.95f, 1f), purple, Mathf.Clamp01(d * 1.6f));
+                col.a = Mathf.Clamp01((1f - d) * 1.2f);
+                tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            _glowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), Px.PerUnit);
+            return _glowSprite;
+        }
+
         public void LoadSaved(SaveData s)
         {
             _loadedSave = true;

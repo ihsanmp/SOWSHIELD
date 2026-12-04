@@ -12,6 +12,11 @@ namespace SowShield
     ///   serangan musuh itu.
     /// - Saat dipukul kandang berkedip merah dan bergetar; makin rendah HP, makin gelap warnanya (rusak).
     /// - HP habis: tulisan "THE FARM HAS FALLEN!", lalu layar game over.
+    /// Ladang kebun di depan kandang (gambar alat/buat_kebun.py di proyek web) punya HP sendiri (bar "GARDEN"):
+    /// - Selama kebun masih ada, musuh berhenti dan memukul kebun dulu; FrontX adalah sisi kanan kebun.
+    /// - Makin rendah HP kebun, makin rusak gambarnya (4 tahap). HP 0: kebun hancur, musuh lanjut ke kandang.
+    /// - Kebun pulih penuh di awal tiap level baru (RestoreGarden, dipanggil GameManager). Kalah tetap hanya bila
+    ///   kandang runtuh.
     /// </summary>
     public class FarmBase : MonoBehaviour
     {
@@ -26,6 +31,14 @@ namespace SowShield
         [Header("Kalah")]
         public GameObject fallenPanel;
         public float fallDelay = 1.6f;
+        [Header("Kebun di depan kandang")]
+        public int gardenMaxHp = 60;
+        public SpriteRenderer gardenRenderer;
+        [Tooltip("Sehat, sedikit rusak, rusak berat, hancur.")]
+        public Sprite[] gardenSprites;
+        public RectTransform gardenFill;
+        public UnityEngine.UI.Image gardenFillImage;
+        public TMP_Text gardenValueLabel;
         [Header("Suara")]
         public AudioSource sfxSource;
         public AudioClip hitClip;
@@ -40,20 +53,38 @@ namespace SowShield
         public int Hp { get; private set; }
         public bool Destroyed { get; private set; }
 
-        /// <summary>Posisi x (world) sisi kanan kandang, yang dihadapi musuh dari kanan.</summary>
-        public float FrontX { get; private set; }
+        public int GardenHp { get; private set; }
 
+        bool HasGarden => gardenRenderer != null;
+
+        /// <summary>
+        /// Posisi x (world) sisi yang dihadapi musuh dari kanan: sisi kanan kebun selama kebun masih ada,
+        /// lalu sisi kanan kandang.
+        /// </summary>
+        public float FrontX => HasGarden && GardenHp > 0 ? _gardenFront : _coopFront;
+
+        float _coopFront;
+        float _gardenFront;
         Vector3 _basePos;
+        Vector3 _gardenPos;
         float _flash;
         float _shake;
+        float _gardenFlash;
+        float _gardenShake;
 
         void Awake()
         {
             Instance = this;
             Hp = maxHp;
+            GardenHp = gardenMaxHp;
             _basePos = transform.localPosition;
             if (coopRenderer)
-                FrontX = coopRenderer.bounds.max.x;
+                _coopFront = coopRenderer.bounds.max.x;
+            if (HasGarden)
+            {
+                _gardenPos = gardenRenderer.transform.localPosition;
+                _gardenFront = gardenRenderer.bounds.max.x;
+            }
             if (fallenPanel)
                 fallenPanel.SetActive(false);
             UpdateBar();
@@ -72,6 +103,11 @@ namespace SowShield
         {
             if (Destroyed)
                 return;
+            if (HasGarden && GardenHp > 0)
+            {
+                DamageGarden(amount);
+                return;
+            }
             Hp = Mathf.Max(Hp - Mathf.Max(amount, 1), 0);
             _flash = 1f;
             _shake = 0.25f;
@@ -100,21 +136,68 @@ namespace SowShield
             if (_shake > 0f)
                 pos.x += Px.U(Random.Range(-3f, 3f));
             transform.localPosition = pos;
+            if (HasGarden)
+            {
+                _gardenFlash = Mathf.Max(_gardenFlash - Time.deltaTime * 4f, 0f);
+                _gardenShake = Mathf.Max(_gardenShake - Time.deltaTime, 0f);
+                gardenRenderer.color = Color.Lerp(Color.white, Flash, _gardenFlash);
+                var gpos = _gardenPos;
+                if (_gardenShake > 0f)
+                    gpos.x += Px.U(Random.Range(-2f, 2f));
+                gardenRenderer.transform.localPosition = gpos;
+            }
+        }
+
+        void DamageGarden(int amount)
+        {
+            GardenHp = Mathf.Max(GardenHp - Mathf.Max(amount, 1), 0);
+            _gardenFlash = 1f;
+            _gardenShake = 0.2f;
+            if (sfxSource && hitClip)
+            {
+                sfxSource.pitch = 1f;
+                sfxSource.PlayOneShot(hitClip, 0.7f * GameSettings.Sfx / 100f);
+            }
+            UpdateBar();
+            Debug.Log($"Kebun dipukul: -{amount} (sisa {GardenHp})");
+        }
+
+        /// <summary>Level baru: kebun ditanami lagi dan HP-nya penuh.</summary>
+        public void RestoreGarden()
+        {
+            GardenHp = gardenMaxHp;
+            UpdateBar();
+        }
+
+        int GardenStage()
+        {
+            if (GardenHp <= 0)
+                return 3;
+            var ratio = (float)GardenHp / gardenMaxHp;
+            return ratio > 2f / 3f ? 0 : ratio > 1f / 3f ? 1 : 2;
         }
 
         void UpdateBar()
         {
-            var ratio = maxHp > 0 ? Mathf.Clamp01((float)Hp / maxHp) : 0f;
-            if (fill)
+            SetBar(fill, fillImage, valueLabel, Hp, maxHp);
+            SetBar(gardenFill, gardenFillImage, gardenValueLabel, GardenHp, gardenMaxHp);
+            if (HasGarden && gardenSprites != null && gardenSprites.Length == 4)
+                gardenRenderer.sprite = gardenSprites[GardenStage()];
+        }
+
+        void SetBar(RectTransform barFill, UnityEngine.UI.Image barImage, TMP_Text label, int cur, int most)
+        {
+            var ratio = most > 0 ? Mathf.Clamp01((float)cur / most) : 0f;
+            if (barFill)
             {
-                var size = fill.sizeDelta;
+                var size = barFill.sizeDelta;
                 size.x = barWidth * ratio;
-                fill.sizeDelta = size;
+                barFill.sizeDelta = size;
             }
-            if (fillImage)
-                fillImage.color = ratio > 0.5f ? Green : ratio > 0.25f ? Orange : Red;
-            if (valueLabel)
-                valueLabel.text = $"{Hp} / {maxHp}";
+            if (barImage)
+                barImage.color = ratio > 0.5f ? Green : ratio > 0.25f ? Orange : Red;
+            if (label)
+                label.text = $"{cur} / {most}";
         }
 
         IEnumerator Fall()

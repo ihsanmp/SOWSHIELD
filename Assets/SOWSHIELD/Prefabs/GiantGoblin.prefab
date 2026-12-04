@@ -260,6 +260,8 @@ MonoBehaviour:
   footOffsetPx: 3.5
   armored: 0
   monster: 1
+  attackClip: {fileID: 8300000, guid: 52a377e30c16cd04c9a2c569c42b871b, type: 3}
+  hurtClip: {fileID: 8300000, guid: 71c6060f2596b5c4b9e77a01db4ee939, type: 3}
   baseSpeed: 55
   attackRangePx: 100
   attackCooldown: 1.8

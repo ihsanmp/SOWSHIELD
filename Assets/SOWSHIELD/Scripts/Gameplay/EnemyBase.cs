@@ -18,6 +18,13 @@ namespace SowShield
         public bool armored;
         [Tooltip("Monster (goblin, skeleton, mushroom, giant goblin): pukulan pedang memakai suara kena monster.")]
         public bool monster;
+        [Tooltip("Suara saat musuh ini memberi damage (Audio/Enemies/<jenis>_serang).")]
+        public AudioClip attackClip;
+        [Tooltip("Suara saat musuh ini terkena damage (Audio/Enemies/<jenis>_sakit).")]
+        public AudioClip hurtClip;
+
+        protected void PlayAttackSfx() => EnemySfx.Attack(attackClip);
+        protected void PlayHurtSfx() => EnemySfx.Hurt(hurtClip);
 
         /// <summary>Semua musuh berjalan 25% lebih lambat dari angka dasarnya (sama dengan web, SPEED_SCALE).</summary>
         public const float SpeedScale = 0.75f;
@@ -117,6 +124,7 @@ namespace SowShield
             var player = body.GetComponent<Player>();
             if (player != null && !HasHitPlayer)
             {
+                PlayAttackSfx();
                 player.TakeDamage(damage);
                 HasHitPlayer = true;
             }

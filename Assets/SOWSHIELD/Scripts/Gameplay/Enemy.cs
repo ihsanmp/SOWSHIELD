@@ -204,10 +204,14 @@ namespace SowShield
             if (_diveAtPlayer)
             {
                 if (Player != null && !Player.Downed && Mathf.Abs((BodyX(Player) - BodyX(this)) * Px.PerUnit) <= 34f)
+                {
+                    PlayAttackSfx();
                     Player.TakeDamage(_damage);
+                }
             }
             else if (farm != null && !farm.Destroyed)
             {
+                PlayAttackSfx();
                 farm.TakeDamage(_damage);
             }
         }
@@ -246,6 +250,7 @@ namespace SowShield
             attackArea.Monitoring = false;
             HasHitPlayer = true;
             attackTimer.StartTimer();
+            PlayAttackSfx();
             farm.TakeDamage(_damage);
         }
 
@@ -267,6 +272,7 @@ namespace SowShield
 
         public override void TakeDamage(int amount)
         {
+            PlayHurtSfx();
             var reduced = Mathf.Max(amount - _armor, 1);
             _currentHp -= reduced;
             if (_currentHp <= 0)

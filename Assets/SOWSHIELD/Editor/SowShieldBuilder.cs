@@ -354,8 +354,24 @@ namespace SowShield.EditorTools
 
         // ------------------------------------------------------------------ prefabs
 
+        /// <summary>Jenis suara musuh per prefab: Audio/Enemies/&lt;jenis&gt;_serang.wav dan _sakit.wav (sama dengan web).</summary>
+        static readonly Dictionary<string, string> EnemySfxKind = new Dictionary<string, string>
+        {
+            { "Enemy1", "soldier" }, { "Enemy2", "elite" }, { "Enemy3", "knight" }, { "Goblin", "goblin" },
+            { "Skeleton", "skeleton" }, { "Mushroom", "mushroom" }, { "Ptero", "ptero" }, { "GiantGoblin", "giant_goblin" },
+            { "Golem", "golem" }, { "Fenrir", "fenrir" }, { "Minotaur", "minotaur" }, { "Dragon", "dragon" },
+        };
+
         static GameObject SavePrefab(GameObject go, string name)
         {
+            var enemy = go.GetComponent<EnemyBase>();
+            if (enemy != null && EnemySfxKind.TryGetValue(name, out var kind))
+            {
+                enemy.attackClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/Enemies/{kind}_serang.wav");
+                enemy.hurtClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/Enemies/{kind}_sakit.wav");
+                if (enemy.attackClip == null || enemy.hurtClip == null)
+                    Debug.LogError($"Suara musuh {kind} tidak ditemukan");
+            }
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{name}.prefab");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
@@ -952,6 +968,13 @@ namespace SowShield.EditorTools
             farm.sfxSource.playOnAwake = false;
             farm.hitClip = player.hitFleshClip;
 
+            // Kebun tepat di depan (kanan) kandang, papan bawahnya sejajar dasar kandang (sama dengan web):
+            // kandang x -4..125, dasar y 586; gambar kebun 114x48.
+            var garden = SpriteNode(coop.transform.parent, "Kebun", 0f, 0f, 1f, 1f, S("Kebun/kebun_0.png"), OrderCoop + 2);
+            SetPos(garden.transform, 125f + 2f + 57f, 586f - 24f);
+            farm.gardenRenderer = garden;
+            farm.gardenSprites = Enumerable.Range(0, 4).Select(i => S($"Kebun/kebun_{i}.png")).ToArray();
+
             const float barW = 72f;
             var box = ImageAt(hud, "BaseHpBar", null, 4f, 438f, barW + 48f, 20f, new Color(0f, 0f, 0f, 0.6f));
             // Paling bawah di HUD supaya tertutup layar gelap menu pause dan "DAY n" (di web lapisannya juga di bawah).
@@ -964,6 +987,18 @@ namespace SowShield.EditorTools
             farm.fillImage = fill;
             farm.valueLabel = TextAt(back.transform, "Value", "100 / 100", 0f, 0f, barW, 12f, 10f, Body, TextAlignmentOptions.Center);
             farm.barWidth = barW;
+
+            // Bar "GARDEN" di samping kanan bar BASE, di atas kebun.
+            const float titleW = 58f;
+            var gbox = ImageAt(hud, "GardenHpBar", null, 127f, 438f, barW + titleW + 8f, 20f, new Color(0f, 0f, 0f, 0.6f));
+            gbox.transform.SetSiblingIndex(box.transform.GetSiblingIndex() + 1);
+            TextAt(gbox.transform, "Title", "GARDEN", 5f, 0f, titleW, 20f, 12f, Yellow, TextAlignmentOptions.MidlineLeft)
+                .GetComponent<TextOutline>().outlineWidth = 0.3f;
+            var gback = ImageAt(gbox.transform, "Back", null, titleW + 3f, 4f, barW, 12f, new Color32(0x3a, 0x1a, 0x08, 0xff));
+            var gfill = ImageAt(gback.transform, "Fill", null, 0f, 0f, barW, 12f, new Color32(0x6f, 0xbf, 0x3f, 0xff));
+            farm.gardenFill = gfill.rectTransform;
+            farm.gardenFillImage = gfill;
+            farm.gardenValueLabel = TextAt(gback.transform, "Value", "60 / 60", 0f, 0f, barW, 12f, 10f, Body, TextAlignmentOptions.Center);
 
             var fallen = ImageAt(hud, "FarmFallen", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0.25f, 0f, 0f, 0.55f));
             fallen.raycastTarget = true;
@@ -1036,6 +1071,10 @@ namespace SowShield.EditorTools
                 col.textWrappingMode = TextWrappingModes.Normal;
                 col.lineSpacing = 8f;
                 col.paragraphSpacing = 2f;
+                // Huruf mengecil sendiri (16 sampai 12) supaya semua isi muat di atas tombol CLOSE.
+                col.enableAutoSizing = true;
+                col.fontSizeMin = 12f;
+                col.fontSizeMax = 16f;
             }
             var close = BrownButton(panel.transform, "Close", "CLOSE", 450f, 568f, 200f, 44f, 22f);
             var how = overlay.gameObject.AddComponent<HowToPlayPanel>();

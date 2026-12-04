@@ -140,6 +140,9 @@ namespace SowShield
             // Armor dari upgrade Defense penuh lagi di level baru.
             if (player)
                 player.RefillArmor();
+            // Kebun di depan kandang ditanami lagi (HP penuh) di level baru.
+            if (FarmBase.Instance != null)
+                FarmBase.Instance.RestoreGarden();
             StartCoroutine(ShowDay(DayCount));
         }
 

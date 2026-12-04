@@ -244,6 +244,7 @@ namespace SowShield
         /// <summary>Api dari udara mengenai pemain / kandang yang ada di jalur api di tanah.</summary>
         void AirFireHit()
         {
+            PlayAttackSfx();
             var face = animatedSprite.FlipH ? -1f : 1f;
             var cx = BodyX(this);
             var a = cx + face * Px.U(fireNearPx);
@@ -290,6 +291,7 @@ namespace SowShield
 
         void ShootFireball()
         {
+            PlayAttackSfx();
             var face = animatedSprite.FlipH ? -1f : 1f;
             var feet = float.NaN;
             foreach (var col in GetComponents<Collider2D>())
@@ -329,6 +331,7 @@ namespace SowShield
         /// <summary>MAGIC pemain: HP boss langsung berkurang sebanyak amount (tanpa dikurangi pertahanan).</summary>
         public void TakeMagicDamage(int amount)
         {
+            PlayHurtSfx();
             _currentHp -= amount;
             BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
             if (_currentHp <= 0)
@@ -349,7 +352,10 @@ namespace SowShield
             {
                 _hitBase = false;
                 if (FarmBase.Instance != null)
+                {
+                    PlayAttackSfx();
                     FarmBase.Instance.TakeDamage(_damage);
+                }
                 return;
             }
             if (HasHitPlayer || Player == null)
@@ -357,6 +363,7 @@ namespace SowShield
             var playerBody = Player.GetComponent<Rigidbody2D>();
             if (attackArea.OverlappingBodies(transform, Body).Contains(playerBody))
             {
+                PlayAttackSfx();
                 Player.TakeDamage(_damage);
                 HasHitPlayer = true;
             }
@@ -364,6 +371,7 @@ namespace SowShield
 
         public override void TakeDamage(int amount)
         {
+            PlayHurtSfx();
             var finalDamage = Mathf.Max(amount - _defense, 1);
             _currentHp -= finalDamage;
             BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
