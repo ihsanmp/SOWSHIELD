@@ -115,7 +115,9 @@ namespace SowShield
 
         void AskHeal()
         {
-            if (player == null || player.CurrentHp >= player.maxHp)
+            // Kuis muncul di setiap pergantian hari, juga saat HP penuh. Bila kuis lain masih terbuka (kuis bangkit
+            // saat HP habis), MathQuiz mengantrekannya dan menampilkannya sesudahnya.
+            if (player == null)
                 return;
             if (quiz == null)
             {
@@ -124,7 +126,10 @@ namespace SowShield
             }
             if (upgradePanel)
                 upgradePanel.SetActive(false);
-            quiz.Ask("LEVEL CLEARED!", "Answer correctly to restore your HP to full.", false, player.HealFull);
+            var sub = player.CurrentHp >= player.maxHp
+                ? "Your HP is full. Answer correctly to start the next day."
+                : "Answer correctly to restore your HP to full.";
+            quiz.Ask("LEVEL CLEARED!", sub, false, player.HealFull);
         }
 
         /// <summary>Dipanggil EnemySpawner saat semua musuh level ini sudah dikalahkan.</summary>

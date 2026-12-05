@@ -63,6 +63,9 @@ namespace SowShield
         bool _locked;
         int _answer;
 
+        /// <summary>Permintaan kuis yang datang saat kuis lain masih terbuka; ditampilkan sesudahnya.</summary>
+        readonly Queue<Action> _queue = new Queue<Action>();
+
         void Awake()
         {
             IsOpen = false;
@@ -87,7 +90,11 @@ namespace SowShield
             bool pauseGame = true, int levelBonus = 0, string wrongNote = "No HP added.")
         {
             if (IsOpen)
+            {
+                // Kuis lain masih terbuka (mis. kuis bangkit saat level selesai): tampilkan sesudahnya.
+                _queue.Enqueue(() => Ask(title, subtitle, canCancel, onCorrect, pauseGame, levelBonus, wrongNote));
                 return;
+            }
             _onCorrect = onCorrect;
             _canCancel = canCancel;
             _pauseGame = pauseGame;
@@ -272,10 +279,15 @@ namespace SowShield
                 Time.timeScale = PauseMenu.IsPaused ? 0f : 1f;
             if (success)
                 _onCorrect?.Invoke();
+            if (GameManager.GameEnded)
+                _queue.Clear();
+            if (!IsOpen && _queue.Count > 0)
+                _queue.Dequeue()();
         }
 
         void ExitGame()
         {
+            _queue.Clear();
             IsOpen = false;
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneNames.GameOver);
@@ -292,6 +304,7 @@ namespace SowShield
                 IsOpen = false;
                 LastClosedFrame = Time.frameCount;
                 overlay.SetActive(false);
+                _queue.Clear();
                 return;
             }
             var kb = Keyboard.current;
