@@ -16,9 +16,10 @@ namespace SowShield
     /// <summary>
     /// Simpan progres supaya permainan bisa dilanjutkan kapan saja:
     /// - Disimpan otomatis di awal tiap level (checkpoint) dan setelah tiap upgrade STATUS.
-    /// - Gameplay selalu memuat simpanan bila ada: CONTINUE di lobby, dan RESTART (menu pause / Game Over)
+    /// - Gameplay selalu memuat simpanan bila ada: CONTINUE di lobby dan CONTINUE di layar Game Over
     ///   mengulang dari awal level terakhir yang tersimpan.
-    /// - START di lobby memulai permainan baru (simpanan dihapus); menang (VICTORY) juga menghapus simpanan.
+    /// - START di lobby dan RESTART di menu pause memulai permainan baru dari hari 1 (simpanan dihapus);
+    ///   menang (VICTORY) juga menghapus simpanan.
     /// Disimpan di PlayerPrefs (JSON).
     /// </summary>
     public static class SaveGame

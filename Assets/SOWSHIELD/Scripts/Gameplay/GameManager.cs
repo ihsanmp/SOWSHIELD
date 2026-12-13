@@ -90,7 +90,7 @@ namespace SowShield
                 victoryRestart.onClick.AddListener(() => LoadScene(SceneNames.Gameplay));
             if (victoryMenu)
                 victoryMenu.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
-            // Lanjutkan dari simpanan progres (CONTINUE / RESTART), bila ada.
+            // Lanjutkan dari simpanan progres (CONTINUE di lobby / Game Over), bila ada.
             var save = SaveGame.Load();
             if (save != null && save.level >= 1 && save.level <= MaxLevel)
                 ApplySave(save);

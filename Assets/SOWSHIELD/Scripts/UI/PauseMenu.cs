@@ -6,7 +6,7 @@ namespace SowShield
 {
     /// <summary>
     /// Tombol PAUSE di kanan atas gameplay dan menu pause berisi CONTINUE, RESTART, SETTINGS, EXIT
-    /// (atas ke bawah; hanya CONTINUE yang terang). RESTART memulai ulang permainan, EXIT kembali ke lobby.
+    /// (atas ke bawah; hanya CONTINUE yang terang). RESTART memulai permainan baru dari hari 1, EXIT kembali ke lobby.
     /// Saat dijeda, waktu game berhenti (musuh, siklus hari, animasi); musik tetap berputar.
     /// SETTINGS membuka popup setting di atas menu pause (game tetap dijeda);
     /// APPLY/CONTINUE di popup kembali ke menu pause, BACK kembali ke lobby.
@@ -39,7 +39,7 @@ namespace SowShield
             if (settingsButton)
                 settingsButton.onClick.AddListener(OpenSettings);
             if (restartButton)
-                restartButton.onClick.AddListener(() => LoadScene(SceneNames.Gameplay));
+                restartButton.onClick.AddListener(Restart);
             if (exitButton)
                 exitButton.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
             if (overlay)
@@ -104,7 +104,10 @@ namespace SowShield
 
         public void Pause()
         {
-            if (IsPaused)
+            // Saat kuis terbuka atau permainan selesai (VICTORY / kandang hancur) tombol PAUSE tidak berlaku: bila
+            // tidak, CONTINUE akan menjalankan lagi waktu game di belakang kuis/layar akhir. Sama dengan web, di mana
+            // layar kuis dan layar akhir menutupi tombol pause.
+            if (IsPaused || MathQuiz.IsOpen || GameManager.GameEnded)
                 return;
             foreach (var panel in panelsToClose)
                 if (panel)
@@ -125,6 +128,16 @@ namespace SowShield
             Time.timeScale = 1f;
             if (overlay)
                 overlay.SetActive(false);
+        }
+
+        /// <summary>
+        /// RESTART memulai permainan baru dari hari 1: simpanan progres dihapus dulu, karena gameplay selalu memuat
+        /// simpanan bila ada (SaveGame). Untuk melanjutkan progres, pakai CONTINUE di lobby.
+        /// </summary>
+        static void Restart()
+        {
+            SaveGame.Clear();
+            LoadScene(SceneNames.Gameplay);
         }
 
         static void LoadScene(string scene)
