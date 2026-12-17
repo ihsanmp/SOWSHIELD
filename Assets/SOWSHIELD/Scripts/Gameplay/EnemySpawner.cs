@@ -96,7 +96,8 @@ namespace SowShield
 
         void Update()
         {
-            if (LevelDone || GameManager.Instance == null)
+            // GameEnded: musuh terakhir bisa kalah di frame yang sama saat kandang runtuh; level tidak boleh dianggap selesai.
+            if (LevelDone || GameManager.Instance == null || GameManager.GameEnded)
                 return;
             _spawnTimer -= Time.deltaTime;
             if (_spawnTimer <= 0f && _spawnCount < EnemiesForLevel(Level))

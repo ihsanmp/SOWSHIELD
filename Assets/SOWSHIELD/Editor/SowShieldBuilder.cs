@@ -702,12 +702,24 @@ namespace SowShield.EditorTools
             irt.sizeDelta = new Vector2(icon.rect.width * scaleX, icon.rect.height * scaleY);
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = iconImg;
+            NoKeyboardFocus(button);
             var colors = button.colors;
             colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
             colors.pressedColor = new Color(0.78f, 0.78f, 0.78f);
             colors.selectedColor = Color.white;
             button.colors = colors;
             return button;
+        }
+
+        /// <summary>
+        /// Tombol tidak tetap terpilih setelah diklik. Bila terpilih, Enter (lompat) menekannya lagi: menu pause atau
+        /// STATUS terbuka saat melompat, dan tombol di balik panel bisa terpicu. Sama dengan FOCUS_NONE di versi web.
+        /// </summary>
+        static void NoKeyboardFocus(Selectable control)
+        {
+            var nav = control.navigation;
+            nav.mode = Navigation.Mode.None;
+            control.navigation = nav;
         }
 
         /// <summary>Meredupkan ikon tombol (pengali kecerahan).</summary>
@@ -740,6 +752,7 @@ namespace SowShield.EditorTools
             img.raycastTarget = true;
             var button = img.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.SpriteSwap;
+            NoKeyboardFocus(button);
             button.targetGraphic = img;
             button.spriteState = new SpriteState
             {
@@ -834,9 +847,7 @@ namespace SowShield.EditorTools
             slider.maxValue = 100;
             slider.wholeNumbers = true;
             slider.value = 100;
-            var nav = slider.navigation;
-            nav.mode = Navigation.Mode.None;
-            slider.navigation = nav;
+            NoKeyboardFocus(slider);
 
             valueLabel = TextAt(parent, name + "Value", "100%", x + w - labelW, y, labelW, h, 16, Yellow, TextAlignmentOptions.MidlineRight);
             return slider;

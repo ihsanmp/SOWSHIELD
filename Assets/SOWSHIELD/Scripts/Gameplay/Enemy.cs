@@ -58,6 +58,7 @@ namespace SowShield
         int _damage;
         int _armor;
         EnemyHpBar _hpBar;
+        bool _dead; // Destroy baru berlaku di akhir frame: kena lagi di frame yang sama tidak dihitung dua kali
 
         protected override void Awake()
         {
@@ -277,6 +278,8 @@ namespace SowShield
 
         public override void TakeDamage(int amount)
         {
+            if (_dead)
+                return;
             PlayHurtSfx();
             var reduced = Mathf.Max(amount - _armor, 1);
             _currentHp -= reduced;
@@ -288,6 +291,7 @@ namespace SowShield
 
         void Die()
         {
+            _dead = true;
             if (itemDropPrefab != null && Random.Range(0, 100) < dropChance)
                 DropItem(flying ? new Vector3(0f, _altPx, 0f) : Vector3.zero); // koin monster terbang jatuh ke tanah
             var main = GameManager.Instance;

@@ -331,6 +331,8 @@ namespace SowShield
         /// <summary>MAGIC pemain: HP boss langsung berkurang sebanyak amount (tanpa dikurangi pertahanan).</summary>
         public void TakeMagicDamage(int amount)
         {
+            if (_dead)
+                return;
             PlayHurtSfx();
             _currentHp -= amount;
             BossHpBar.Show(Mathf.Max(_currentHp, 0), _maxHp);
@@ -371,6 +373,8 @@ namespace SowShield
 
         public override void TakeDamage(int amount)
         {
+            if (_dead)
+                return;
             PlayHurtSfx();
             var finalDamage = Mathf.Max(amount - _defense, 1);
             _currentHp -= finalDamage;
@@ -379,8 +383,11 @@ namespace SowShield
                 Die();
         }
 
+        bool _dead; // Destroy baru berlaku di akhir frame: kena lagi di frame yang sama tidak dihitung dua kali
+
         void Die()
         {
+            _dead = true;
             // Naga yang kalah di udara: koinnya jatuh di tanah supaya bisa diambil.
             DropItem(new Vector3(16f, _altPx, 0f));
             DropItem(new Vector3(-16f, _altPx, 0f));

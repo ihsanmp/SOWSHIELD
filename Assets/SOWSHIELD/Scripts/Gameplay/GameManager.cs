@@ -129,7 +129,17 @@ namespace SowShield
             var sub = player.CurrentHp >= player.maxHp
                 ? "Your HP is full. Answer correctly to start the next day."
                 : "Answer correctly to restore your HP to full.";
-            quiz.Ask("LEVEL CLEARED!", sub, false, player.HealFull);
+            quiz.Ask("LEVEL CLEARED!", sub, false, HealAndSave);
+        }
+
+        /// <summary>
+        /// Simpan juga di sini, bukan hanya di awal level: bila level selesai saat pemain jatuh, level baru dimulai
+        /// sebelum ia bangkit dan SaveProgress di ShowDay dilewati. Kuis ini muncul setelah pemain bangkit.
+        /// </summary>
+        void HealAndSave()
+        {
+            player.HealFull();
+            SaveProgress();
         }
 
         /// <summary>Dipanggil EnemySpawner saat semua musuh level ini sudah dikalahkan.</summary>
