@@ -42,7 +42,7 @@ namespace SowShield
         [Header("MAGIC (ulti ledakan, sama dengan web)")]
         [Tooltip("HP boss berkurang sebanyak ini sesuai level magic 1-5; musuh biasa langsung kalah.")]
         public int[] magicBossDamage = { 25, 44, 63, 81, 100 };
-        public float magicCooldown = 5f;
+        public float magicCooldown = 10f;
         public Sprite[] explosionFrames;
         public TMPro.TMP_Text magicLabel;
         [Tooltip("Kilatan putih layar penuh saat MAGIC dilepas.")]

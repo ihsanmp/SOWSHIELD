@@ -6000,7 +6000,7 @@ MonoBehaviour:
     +half a heart of <b>Health</b> or +1 <b>Defense</b>, each up to level 20. Each
     upgrade costs more.\n\u2022  <b>MAGIC</b> unlocks on day 10 (up to level 5):
     a massive blast that wipes out all enemies and hits bosses for 25 to 100 HP.
-    5 s cooldown.\n\u2022  The game pauses while STATUS is open; upgrades need no
+    10 s cooldown.\n\u2022  The game pauses while STATUS is open; upgrades need no
     math question.\n\u2022  Each Defense point cuts damage taken by 5% (up to 50%)
     and adds 10 <b>armor</b>, which soaks up hits before your hearts. Armor refills
     each new level.\n\n<color=#ffd257><b>SCREEN</b></color>\nTop left: kills, coins,

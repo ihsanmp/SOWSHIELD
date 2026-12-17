@@ -16655,7 +16655,7 @@ MonoBehaviour:
   hurtClip: {fileID: 8300000, guid: 543f39322c17fe44d92762bd12044107, type: 3}
   boomClip: {fileID: 8300000, guid: d06a641075754064d8314e639ed0ca2a, type: 3}
   magicBossDamage: 190000002c0000003f0000005100000064000000
-  magicCooldown: 5
+  magicCooldown: 10
   explosionFrames:
   - {fileID: 21300000, guid: 15a6215a70afb1d43ac7dcfb9b9a161b, type: 3}
   - {fileID: 21300000, guid: c2cfddfe1e6558f4fbae0cad914b5954, type: 3}

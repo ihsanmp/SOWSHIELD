@@ -95,7 +95,7 @@ namespace SowShield
             "<color=#ffd257><b>COINS & UPGRADES</b></color>\n" +
             "•  Defeated enemies sometimes drop a coin: walk over it to pick it up. Coins are worth more as the days go by.\n" +
             "•  STATUS (icon at the top right): +1 <b>Power</b>, +half a heart of <b>Health</b> or +1 <b>Defense</b>, each up to level 20. Each upgrade costs more.\n" +
-            "•  <b>MAGIC</b> unlocks on day 10 (up to level 5): a massive blast that wipes out all enemies and hits bosses for 25 to 100 HP. 5 s cooldown.\n" +
+            "•  <b>MAGIC</b> unlocks on day 10 (up to level 5): a massive blast that wipes out all enemies and hits bosses for 25 to 100 HP. 10 s cooldown.\n" +
             "•  The game pauses while STATUS is open; upgrades need no math question.\n" +
             "•  Each Defense point cuts damage taken by 5% (up to 50%) and adds 10 <b>armor</b>, which soaks up hits before your hearts. Armor refills each new level.\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +
