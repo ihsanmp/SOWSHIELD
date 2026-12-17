@@ -173,6 +173,7 @@ namespace SowShield
             }
             if (spawner)
                 spawner.StartLevel();
+            Achievements.Reach(Achievements.Stat.Level, level);
             // Checkpoint: progres disimpan di awal tiap level.
             SaveProgress();
         }
@@ -251,6 +252,7 @@ namespace SowShield
             _won = true;
             // Permainan tamat: simpanan dihapus, RESTART memulai dari level 1.
             SaveGame.Clear();
+            Achievements.Add(Achievements.Stat.Wins);
             if (upgradePanel)
                 upgradePanel.SetActive(false);
             if (victoryStats)
@@ -273,6 +275,7 @@ namespace SowShield
         public void AddCoin(int amount)
         {
             Coin += amount * CoinReward();
+            Achievements.Add(Achievements.Stat.Coins, amount * CoinReward() * 10); // sama dengan angka di layar
             UpdateScoreLabel();
         }
 
@@ -285,10 +288,23 @@ namespace SowShield
         public void AddKill(int amount = 1)
         {
             KillCount += amount;
+            Achievements.Add(Achievements.Stat.Kills, amount);
             UpdateKillLabel();
         }
 
-        public void AddEliteKill(int amount = 1) => EliteKillCount += amount;
+        public void AddEliteKill(int amount = 1)
+        {
+            EliteKillCount += amount;
+            Achievements.Add(Achievements.Stat.Elites, amount);
+        }
+
+        /// <summary>Dipanggil boss saat kalah (BossEnemy), setelah AddKill. Boss hari terakhir adalah naga.</summary>
+        public void AddBossKill()
+        {
+            Achievements.Add(Achievements.Stat.Bosses);
+            if (DayCount == MaxLevel)
+                Achievements.Add(Achievements.Stat.Dragons);
+        }
 
         void UpdateKillLabel()
         {

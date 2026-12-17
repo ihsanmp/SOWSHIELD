@@ -9,7 +9,7 @@ namespace SowShield
     /// (atas ke bawah; hanya CONTINUE yang terang). RESTART memulai permainan baru dari hari 1, EXIT kembali ke lobby.
     /// Saat dijeda, waktu game berhenti (musuh, siklus hari, animasi); musik tetap berputar.
     /// SETTINGS membuka popup setting di atas menu pause (game tetap dijeda);
-    /// APPLY/CONTINUE di popup kembali ke menu pause, BACK kembali ke lobby.
+    /// APPLY/BACK di popup kembali ke menu pause (keluar ke lobby lewat EXIT).
     /// Pintasan: P atau Esc (Start/Select gamepad) membuka/menutup menu pause;
     /// Esc lebih dulu menutup popup setting atau panel upgrade yang sedang terbuka.
     /// </summary>

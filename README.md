@@ -23,6 +23,8 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 | Kuis | 1-4 memilih jawaban, R soal baru (setelah salah), Esc membatalkan kuis upgrade | |
 | Layar penuh | F11 | |
 
+**Achievement:** tombol piala di kanan atas menu utama membuka 12 achievement (mis. kalahkan 5 boss, capai level 20, menang 10 kali) dengan logo dan kemajuannya. Angkanya dikumpulkan dari semua permainan dan disimpan terpisah dari simpanan progres (`Scripts/Core/Achievements.cs`), jadi START, RESTART, dan VICTORY tidak menghapusnya. Saat terbuka, pemberitahuan muncul di bawah layar (`AchievementToast`). Logo dibuat `alat/buat_achievement.py` di proyek web.
+
 
 ## Perubahan gameplay (sama dengan versi web)
 - **10 level, bukan hari berbasis waktu** (`GameManager`, `EnemySpawner`): level n berisi 3 + (n-1) musuh, boss di level 5 dan 10. Level naik setelah semua musuh level itu dikalahkan; siklus siang/malam dihapus. Saat ganti hari: kuis pemulihan HP (kalau HP tidak penuh), layar langsung gelap dengan teks besar "DAY n" (~2,35 detik), lalu level berikutnya. Setelah level 10: layar VICTORY (RESTART / MAIN MENU).

@@ -177,6 +177,10 @@ namespace SowShield.EditorTools
                     settings.spriteBorder = new Vector4(12, 12, 12, 12);
                 else if (rel.StartsWith("UI/button_brown"))
                     settings.spriteBorder = new Vector4(10, 10, 10, 10);
+                else if (rel.StartsWith("Achievements/card_"))
+                    settings.spriteBorder = new Vector4(7, 7, 7, 7);
+                else if (rel == "Achievements/round.png")
+                    settings.spriteBorder = new Vector4(3, 3, 3, 3);
                 else if (rel == "UI/bingkai.png")
                     settings.spriteBorder = new Vector4(3, 3, 3, 3);
                 else if (rel.StartsWith("UI/slider_track") || rel.StartsWith("UI/slider_fill"))
@@ -874,8 +878,65 @@ namespace SowShield.EditorTools
             lobby.continueButton = cont.GetComponent<RectTransform>();
             lobby.startButton = start.GetComponent<RectTransform>();
             lobby.settingButton = setting.GetComponent<RectTransform>();
+            BuildAchievements(ui);
             EventSystemObject();
             return SaveScene(scene, SceneNames.Lobby);
+        }
+
+        static Sprite[] AchievementIcons(string suffix) =>
+            Achievements.List.Select(a => S("Achievements/" + a.id + suffix + ".png")).ToArray();
+
+        /// <summary>Tombol piala di kanan atas lobby dan panel ACHIEVEMENTS (ukuran sama dengan achievement_panel.gd).</summary>
+        static void BuildAchievements(Transform ui)
+        {
+            var panel = ui.gameObject.AddComponent<AchievementPanel>();
+            panel.icons = AchievementIcons("");
+            panel.lockedIcons = AchievementIcons("_locked");
+            panel.frameDone = S("Achievements/card_done.png");
+            panel.frameLocked = S("Achievements/card_locked.png");
+            panel.openButton = BrownButton(ui, "Achievements", "", 1064f, 16f, 72f, 72f, 12f);
+            ImageAt(panel.openButton.transform, "Icon", S("Achievements/trophy.png"), 9f, 9f, 54f, 54f);
+            panel.countLabel = TextAt(ui, "AchievementCount", "", 1054f, 88f, 92f, 24f, 17f, Yellow, TextAlignmentOptions.Center);
+
+            var overlay = ImageAt(ui, "AchievementPanel", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim + 0.02f));
+            overlay.raycastTarget = true;
+            panel.overlay = overlay.gameObject;
+            var box = ImageAt(overlay.transform, "Panel", S("UI/panel_brown.png"), 26f, 12f, 1100f, 624f);
+            TextAt(box.transform, "Title", "ACHIEVEMENTS", 0f, 10f, 1100f, 40f, 30f, Yellow, TextAlignmentOptions.Center)
+                .GetComponent<TextOutline>().outlineWidth = 0.25f;
+            panel.summaryLabel = TextAt(box.transform, "Summary", "", 876f, 18f, 200f, 28f, 17f, Body, TextAlignmentOptions.Right);
+            panel.cards = Achievements.List.Select((item, i) =>
+            {
+                var frame = ImageAt(box.transform, item.id, panel.frameLocked, 22f + (i % 2) * 534f, 60f + (i / 2) * 82f, 522f, 76f);
+                var t = frame.transform;
+                var track = ImageAt(t, "Track", S("Achievements/round.png"), 84f, 55f, 426f, 12f, new Color32(0x3a, 0x1a, 0x08, 0xff));
+                return new AchievementPanel.Card
+                {
+                    frame = frame,
+                    icon = ImageAt(t, "Icon", panel.lockedIcons[i], 8f, 6f, 64f, 64f),
+                    title = TextAt(t, "Title", item.title, 84f, 5f, 300f, 26f, 20f, Yellow, TextAlignmentOptions.Left),
+                    description = TextAt(t, "Description", item.description, 84f, 30f, 420f, 20f, 15f, Body, TextAlignmentOptions.Left),
+                    state = TextAt(t, "State", "", 364f, 5f, 146f, 26f, 14f, Body, TextAlignmentOptions.Right),
+                    fill = ImageAt(track.transform, "Fill", S("Achievements/round.png"), 2f, 2f, AchievementPanel.FillWidth, 8f)
+                };
+            }).ToArray();
+            panel.closeButton = BrownButton(box.transform, "Close", "CLOSE", 450f, 564f, 200f, 44f, 22f);
+            overlay.gameObject.SetActive(false);
+        }
+
+        /// <summary>Pemberitahuan "ACHIEVEMENT UNLOCKED!" (di atas HUD, kuis, dan VICTORY; tetap ada saat pindah scene).</summary>
+        static void BuildAchievementToast()
+        {
+            var root = MakeCanvas("AchievementToast", 100);
+            var toast = root.parent.gameObject.AddComponent<AchievementToast>();
+            toast.icons = AchievementIcons("");
+            var card = ImageAt(root, "Card", S("UI/panel_brown.png"), (Px.ScreenW - 380f) / 2f, AchievementToast.HiddenY, 380f, 58f);
+            toast.card = card.rectTransform;
+            toast.icon = ImageAt(card.transform, "Icon", toast.icons[0], 9f, 5f, 48f, 48f);
+            TextAt(card.transform, "Header", "ACHIEVEMENT UNLOCKED!", 68f, 3f, 302f, 15f, 11f, Body, TextAlignmentOptions.Left);
+            toast.title = TextAt(card.transform, "Title", "", 68f, 15f, 302f, 25f, 20f, Yellow, TextAlignmentOptions.Left);
+            toast.description = TextAt(card.transform, "Description", "", 68f, 37f, 302f, 17f, 13f, Body, TextAlignmentOptions.Left);
+            card.gameObject.SetActive(false);
         }
 
         static string BuildSettingsScene()
@@ -1270,13 +1331,16 @@ namespace SowShield.EditorTools
             var popupPanel = popup.gameObject.AddComponent<SettingsPanel>();
             BuildSettingsRows(popup.transform, 1f, 1f, popW, popupPanel);
             var pby = popPanelH + 6f;
-            var papply = IconButton(popup.transform, "Apply", S("settings/Apply1.png"), 10f, pby, 101.6f, 42.2f, 0.2f, 0.2f);
-            var pback = IconButton(popup.transform, "Back", S("settings/Back1.png"), 133f, pby, 101.6f, 41.5f, 0.2f, 0.192f);
-            var pcont = IconButton(popup.transform, "Continue", S("settings/Continue3.png"), 247f, pby, 101.6f, 40.3f, 0.2f, 0.21f);
+            // Hanya APPLY dan BACK, berdampingan di tengah dengan jarak antar-tombol seperti semula (21,4 px).
+            // BACK menutup popup dan kembali ke menu pause (keluar ke lobby lewat EXIT di menu pause), jadi dipasang
+            // sebagai continueButton (bukan backButton yang pindah ke lobby). Sama dengan web (setting_pop_up.gd).
+            const float pbw = 101.6f, pgap = 133f - (10f + pbw);
+            const float pbx = (370f - (pbw + pgap + pbw)) / 2f;
+            var papply = IconButton(popup.transform, "Apply", S("settings/Apply1.png"), pbx, pby, pbw, 42.2f, 0.2f, 0.2f);
+            var pback = IconButton(popup.transform, "Back", S("settings/Back1.png"), pbx + pbw + pgap, pby, pbw, 41.5f, 0.2f, 0.192f);
             popupPanel.mode = SettingsPanel.Mode.InGame;
             popupPanel.applyButton = papply;
-            popupPanel.backButton = pback;
-            popupPanel.continueButton = pcont;
+            popupPanel.continueButton = pback;
             popup.gameObject.SetActive(false);
             // Ikon gerigi tidak dipakai lagi: Settings dibuka dari menu pause.
 
@@ -1368,6 +1432,7 @@ namespace SowShield.EditorTools
             gm.dayTitle = dayTitle;
             gm.daySubtitle = daySub;
             BuildVictory(hud, gm);
+            BuildAchievementToast();
             gm.killCountLabel = kill;
             gm.scoreLabel = score;
             gm.quiz = quiz;

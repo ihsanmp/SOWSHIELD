@@ -385,7 +385,10 @@ namespace SowShield
             DropItem(new Vector3(16f, _altPx, 0f));
             DropItem(new Vector3(-16f, _altPx, 0f));
             if (GameManager.Instance != null)
+            {
                 GameManager.Instance.AddKill();
+                GameManager.Instance.AddBossKill();
+            }
             Destroy(gameObject);
         }
 

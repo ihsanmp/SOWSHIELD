@@ -99,6 +99,6 @@ namespace SowShield
             "•  The game pauses while STATUS is open; upgrades need no math question.\n" +
             "•  Each Defense point cuts damage taken by 5% (up to 50%) and adds 10 <b>armor</b>, which soaks up hits before your hearts. Armor refills each new level.\n\n" +
             "<color=#ffd257><b>SCREEN</b></color>\n" +
-            "Top left: kills, coins, weapon and MAGIC. Above the coop: BASE and GARDEN bars. Top center: level progress. Top right: pause menu and STATUS.";
+            "Top left: kills, coins, weapon and MAGIC. Above the coop: BASE and GARDEN bars. Top center: level progress. Top right: pause menu and STATUS. Main menu, top right: ACHIEVEMENTS (trophy).";
     }
 }

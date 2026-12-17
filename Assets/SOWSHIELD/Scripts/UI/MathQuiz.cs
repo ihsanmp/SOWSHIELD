@@ -248,6 +248,7 @@ namespace SowShield
             if (_values[index] == _answer)
             {
                 Solved++;
+                Achievements.Add(Achievements.Stat.Quiz);
                 feedbackLabel.text = "Correct!";
                 feedbackLabel.color = Good;
                 StartCoroutine(CloseAfter(0.8f));

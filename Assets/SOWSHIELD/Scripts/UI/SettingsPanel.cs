@@ -13,7 +13,8 @@ namespace SowShield
     /// - QUIZ: EASY / NORMAL / HARD (tingkat soal kuis).
     /// Layar penuh tetap lewat F11 (MusicRoot).
     /// Lobby: APPLY dan BACK kembali ke lobby, ada tombol HOW TO PLAY.
-    /// Gameplay: APPLY dan CONTINUE menutup popup, BACK ke lobby.
+    /// Gameplay: APPLY dan BACK (di tengah) menutup popup, kembali ke menu pause; keluar ke lobby lewat EXIT di menu pause.
+    /// BACK di popup dipasang sebagai <see cref="continueButton"/> (tutup popup), bukan <see cref="backButton"/> (ke lobby).
     /// </summary>
     public class SettingsPanel : MonoBehaviour
     {
@@ -69,7 +70,8 @@ namespace SowShield
             }
 
             applyButton.onClick.AddListener(OnApply);
-            backButton.onClick.AddListener(OnBack);
+            if (backButton) // hanya Settings di lobby; BACK di popup dalam game memakai continueButton
+                backButton.onClick.AddListener(OnBack);
             if (continueButton)
                 continueButton.onClick.AddListener(() => gameObject.SetActive(false));
             if (howToPlayButton && howToPlay)
