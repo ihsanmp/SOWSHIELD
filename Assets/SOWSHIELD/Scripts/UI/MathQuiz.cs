@@ -18,6 +18,8 @@ namespace SowShield
     ///   dan EXIT (akhiri permainan).
     /// - Kuis saat nyawa habis (Player): satu tingkat lebih sulit dan waktu game TIDAK berhenti; musuh terus berjalan
     ///   selama pemain berpikir. Kuis ditutup sendiri bila kandang hancur atau permainan menang.
+    ///   Kesempatannya terbatas (maxWrong): bila habis, pemain mati ("YOU DIED!") lalu layar Game Over, dan CONTINUE
+    ///   mengulang hari yang sama. Hitungannya mulai lagi setiap kali pemain jatuh.
     /// - Kuis lain: selama terbuka, waktu game berhenti. Tombol 1-4 memilih jawaban, R = refresh,
     ///   Esc = batal (hanya untuk upgrade).
     /// Sama dengan versi web (modifikasi/math_quiz.gd).
@@ -25,6 +27,7 @@ namespace SowShield
     public class MathQuiz : MonoBehaviour
     {
         public const int MaxLevel = 7;
+        const float DeathDelay = 2.5f; // detik "YOU DIED!" terlihat sebelum layar Game Over
 
         public GameObject overlay;
         public TMP_Text titleLabel;
@@ -59,6 +62,8 @@ namespace SowShield
         bool _pauseGame = true; // false: game tetap berjalan selama kuis terbuka
         int _levelBonus; // tambahan tingkat kesulitan (kuis nyawa habis: +1)
         string _wrongNote = "No HP added.";
+        int _triesLeft; // sisa kesempatan salah; 0 = tidak dibatasi
+        bool _dying; // kesempatan habis: "YOU DIED!" sedang ditampilkan
         bool _canCancel;
         bool _locked;
         int _answer;
@@ -87,12 +92,12 @@ namespace SowShield
         }
 
         public void Ask(string title, string subtitle, bool canCancel, Action onCorrect,
-            bool pauseGame = true, int levelBonus = 0, string wrongNote = "No HP added.")
+            bool pauseGame = true, int levelBonus = 0, string wrongNote = "No HP added.", int maxWrong = 0)
         {
             if (IsOpen)
             {
                 // Kuis lain masih terbuka (mis. kuis bangkit saat level selesai): tampilkan sesudahnya.
-                _queue.Enqueue(() => Ask(title, subtitle, canCancel, onCorrect, pauseGame, levelBonus, wrongNote));
+                _queue.Enqueue(() => Ask(title, subtitle, canCancel, onCorrect, pauseGame, levelBonus, wrongNote, maxWrong));
                 return;
             }
             _onCorrect = onCorrect;
@@ -100,6 +105,7 @@ namespace SowShield
             _pauseGame = pauseGame;
             _levelBonus = levelBonus;
             _wrongNote = wrongNote;
+            _triesLeft = maxWrong;
             titleLabel.text = title;
             subtitleLabel.text = subtitle;
             IsOpen = true;
@@ -227,7 +233,7 @@ namespace SowShield
                 choices[i].interactable = true;
                 choices[i].targetGraphic.color = Color.white;
             }
-            feedbackLabel.text = "Pick the right answer (keys 1-4).";
+            feedbackLabel.text = "Pick the right answer (keys 1-4)." + (_triesLeft > 0 ? " " + TriesText : "");
             feedbackLabel.color = Body;
             refreshButton.gameObject.SetActive(false);
             exitButton.gameObject.SetActive(false);
@@ -258,9 +264,40 @@ namespace SowShield
                 choices[index].targetGraphic.color = Bad;
                 feedbackLabel.text = $"Wrong! The answer is {_answer}. {_wrongNote}";
                 feedbackLabel.color = Bad;
+                if (_triesLeft > 0)
+                {
+                    _triesLeft--;
+                    if (_triesLeft == 0)
+                    {
+                        StartCoroutine(Die());
+                        return;
+                    }
+                    feedbackLabel.text += " " + TriesText;
+                }
                 refreshButton.gameObject.SetActive(true);
                 exitButton.gameObject.SetActive(true);
             }
+        }
+
+        string TriesText => _triesLeft == 1 ? "1 try left." : $"{_triesLeft} tries left.";
+
+        /// <summary>
+        /// Kesempatan habis: permainan berhenti, "YOU DIED!" tampil sebentar, lalu layar Game Over. Hari yang sama
+        /// disimpan dengan HP penuh, jadi CONTINUE mengulang dari awal hari ini.
+        /// </summary>
+        IEnumerator Die()
+        {
+            _dying = true;
+            _queue.Clear();
+            var manager = GameManager.Instance;
+            titleLabel.text = "YOU DIED!";
+            titleLabel.color = Bad;
+            subtitleLabel.text = $"You ran out of tries.\nCONTINUE replays day {manager.DayCount} with full HP.";
+            feedbackLabel.text = $"Wrong! The answer is {_answer}. No tries left.";
+            manager.EndGame();
+            manager.SaveForRetry();
+            yield return new WaitForSecondsRealtime(DeathDelay);
+            ExitGame();
         }
 
         IEnumerator CloseAfter(float seconds)
@@ -300,7 +337,7 @@ namespace SowShield
                 return;
             // Kuis tanpa jeda: bila permainan berakhir (kandang hancur / menang) selama kuis terbuka, kuis ditutup
             // tanpa melanjutkan game di balik layar akhir.
-            if (!_pauseGame && GameManager.GameEnded)
+            if (!_pauseGame && !_dying && GameManager.GameEnded)
             {
                 IsOpen = false;
                 LastClosedFrame = Time.frameCount;

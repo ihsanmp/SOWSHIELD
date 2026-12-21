@@ -3,12 +3,12 @@ using UnityEngine;
 namespace SowShield
 {
     /// <summary>
-    /// Port dari enemy_3.gd (boss di level 5 dan 10), dengan perbaikan bug asli (sama dengan versi web,
+    /// Port dari enemy_3.gd (boss di level 5, 10, 15, dan 20), dengan perbaikan bug asli (sama dengan versi web,
     /// modifikasi/enemy_3.gd):
     /// - Boss menyerang berulang (asli: AttackTimer berulang tanpa berhenti, jadi boss hanya menyerang sekali).
     /// - Jarak serang diukur dari tengah badan ke tengah badan (asli: dari titik asal node, ~22 px di kiri
     ///   badan boss, sehingga boss yang datang dari kanan berhenti terlalu jauh dan selalu meleset).
-    /// - Statistik per level boss: level 5 HP 120 / damage 8 / defense 3, level 10 HP 180 / 12 / 5
+    /// - Statistik per level boss: level 5 HP 120 / damage 8 / defense 3 sampai level 20 HP 270 / 15 / 6
     ///   (asli: damage 5 dan defense 9, sehingga pukulan pemain hanya mengurangi 1 HP).
     /// - Tidak ada animasi idle: boss berdiri dengan pose jalan.
     /// Bar HP-nya ditampilkan BossHpBar di tengah atas layar.
@@ -20,10 +20,10 @@ namespace SowShield
         public float attackCooldown = 1.8f;
         [Tooltip("Detik sejak ayunan dimulai sampai pukulan mendarat.")]
         public float attackWindup = 0.35f;
-        // Per tingkat boss (level 5 = tingkat 1 ... level 30 = tingkat 6), sama dengan web.
-        public int[] hpByTier = { 120, 170, 220, 270, 320, 370 }; // +50 tiap boss berikutnya
-        public int[] damageByTier = { 8, 11, 13, 15, 18, 22 };
-        public int[] defenseByTier = { 3, 4, 5, 6, 6, 7 };
+        // Per tingkat boss (level 5 = tingkat 1 ... level 20 = tingkat 4), sama dengan web.
+        public int[] hpByTier = { 120, 170, 220, 270 }; // +50 tiap boss berikutnya
+        public int[] damageByTier = { 8, 11, 13, 15 };
+        public int[] defenseByTier = { 3, 4, 5, 6 };
 
         [Header("Terbang (naga)")]
         [Tooltip("Bergantian di darat (groundTime) dan di udara (airTime); dari udara menyemburkan api miring ke bawah.")]

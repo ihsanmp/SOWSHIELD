@@ -4,8 +4,7 @@ namespace SowShield
 {
     /// <summary>
     /// Port dari EnemySpawners.gd, diubah menjadi per LEVEL (sama dengan versi web):
-    /// - Level n berisi 3 + (n - 1) prajurit/elite acak (maksimal 12), muncul tiap 3 detik.
-    /// - Level 5 dan 10 ditambah satu boss.
+    /// - Jumlah musuh per level: lihat EnemiesForLevel(). Level 5, 10, 15, dan 20 (level terakhir) ditambah satu boss.
     /// - Setelah semua musuh level itu muncul dan dikalahkan, GameManager.LevelCleared() dipanggil.
     ///   Level berikutnya dimulai lewat StartLevel() setelah teks "DAY n" selesai.
     /// </summary>
@@ -18,7 +17,7 @@ namespace SowShield
         public GameObject[] monsterPrefabs;
         [Tooltip("Monster terbang mirip pterosaurus; muncul mulai level 11.")]
         public GameObject flyerPrefab;
-        [Tooltip("Boss raksasa level 10, 15, 20, 25, 30: Giant Goblin, Golem, Fenrir, Minotaur, Naga. Level 5: enemy3Prefab.")]
+        [Tooltip("Boss raksasa level 10, 15, 20: Giant Goblin, Golem, Naga. Level 5: enemy3Prefab.")]
         public GameObject[] bigBossPrefabs;
         public float spawnInterval = 3f;
         public Transform[] spawnPositions;

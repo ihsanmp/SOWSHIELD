@@ -76,7 +76,7 @@ namespace SowShield
             _groundY = transform.position.y;
             _altPx = flyAltPx;
             // Game asli memanggil main.get_current_day() yang tidak ada, sehingga musuh tidak pernah menguat.
-            // Sekarang statistik mengikuti level yang sedang dimainkan (DayCount = level 1-10).
+            // Sekarang statistik mengikuti level yang sedang dimainkan (DayCount = level 1-20).
             ScaleStats(GameManager.Instance ? GameManager.Instance.DayCount : 1);
             // Bar HP kecil di atas kepala (EnemyHpBar). Goblin lebih pendek dan sayap ptero menjulang di atas badannya.
             var extraUp = flying ? 8f : name.StartsWith("Goblin") ? -6f : 0f;

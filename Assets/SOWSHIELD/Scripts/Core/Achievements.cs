@@ -42,7 +42,7 @@ namespace SowShield
             new Item("kills_1000", "Army Breaker", "Defeat 1,000 enemies", Stat.Kills, 1000),
             new Item("elites_50", "Elite Slayer", "Defeat 50 elite soldiers", Stat.Elites, 50),
             new Item("bosses_5", "Boss Slayer", "Defeat 5 bosses", Stat.Bosses, 5),
-            new Item("dragon_1", "Dragon Slayer", "Defeat the dragon on day 30", Stat.Dragons, 1),
+            new Item("dragon_1", "Dragon Slayer", "Defeat the dragon on day 20", Stat.Dragons, 1),
             new Item("level_10", "Green Thumb", "Reach level 10", Stat.Level, 10),
             new Item("level_20", "Farm Veteran", "Reach level 20", Stat.Level, 20),
             new Item("wins_1", "Farm Savior", "Win the game", Stat.Wins, 1),

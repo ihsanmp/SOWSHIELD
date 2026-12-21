@@ -81,14 +81,13 @@ namespace SowShield.EditorTools
                 BuildMonsterPrefab(coin, "Skeleton", "skeleton", 1.1f, 60, 22, 3, 4, 1),
                 BuildMonsterPrefab(coin, "Mushroom", "mushroom", 1.25f, 70, 26, 3, 3, 0)
             };
-            // Monster terbang dan boss level 15-30: gambar buatan sendiri (alat/buat_bos.py di proyek web).
+            // Monster terbang dan boss level 15 (golem) dan 20 (naga): gambar buatan sendiri (alat/buat_bos.py di proyek
+            // web). Prefab Fenrir dan Minotaur masih disimpan, tetapi tidak dipakai sejak permainan menjadi 20 level.
             var ptero = BuildMonsterPrefab(coin, "Ptero", "ptero", 1.25f, 100, 14, 2, 4, 0, frame: 58f, feet: 32f, flying: true);
             var bigBosses = new[]
             {
                 BuildBigBossPrefab(coin, "GiantGoblin", "giant_goblin", "GIANT GOBLIN", 3.5f, 150f, 101f, 90f, 125f, 55, 100f, 150f, 70f, 0.5f),
                 BuildBigBossPrefab(coin, "Golem", "golem", "GOLEM", 1.6f, 48f, 45f, 44f, 56f, 50, 46f, 100f, 34f, 0.42f),
-                BuildBigBossPrefab(coin, "Fenrir", "fenrir", "FENRIR", 2.6f, 94f, 90f, 130f, 95f, 95, 110f, 170f, 80f, 0.42f),
-                BuildBigBossPrefab(coin, "Minotaur", "minotaur", "MINOTAUR", 2.0f, 82f, 79f, 48f, 104f, 65, 70f, 130f, 48f, 0.42f),
                 BuildBigBossPrefab(coin, "Dragon", "dragon", "DRAGON", 2.2f, 210f, 204f, 150f, 120f, 45, 150f, 220f, 110f, 0.42f, canFly: true)
             };
             var scenes = new[]
@@ -981,11 +980,11 @@ namespace SowShield.EditorTools
             return SaveScene(scene, SceneNames.Settings);
         }
 
-        /// <summary>Progress bar 30 level di tengah atas (lihat LevelBar): kotak sempit supaya lebarnya tetap ~420 px.</summary>
+        /// <summary>Progress bar 20 level di tengah atas (lihat LevelBar): kotak sempit supaya lebarnya tetap ~420 px.</summary>
         static LevelBar BuildLevelBar(Transform hud)
         {
             const int segments = GameManager.MaxLevel;
-            const float segW = 12f, segH = 14f, gap = 2f, barY = 22f;
+            const float segW = 19f, segH = 14f, gap = 2f, barY = 22f;
             var width = segments * segW + (segments - 1) * gap;
             var root = RectAt(hud, "LevelBar", (Px.ScreenW - width) / 2f, 2f, width, 64f);
             var bar = root.gameObject.AddComponent<LevelBar>();

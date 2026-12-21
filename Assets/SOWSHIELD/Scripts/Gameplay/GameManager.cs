@@ -10,10 +10,10 @@ namespace SowShield
     /// <summary>
     /// Port dari GamePlayScene.gd (node "Main"): koin, jumlah kill, label HUD, dan alur permainan.
     /// Perubahan (sama dengan versi web):
-    /// - Permainan berbasis LEVEL (10 level, DayCount = level). Level naik setelah semua musuh level itu
+    /// - Permainan berbasis LEVEL (20 level, DayCount = level). Level naik setelah semua musuh level itu
     ///   dikalahkan (EnemySpawner). Siklus siang/malam berbasis waktu dihapus: selalu siang.
-    /// - Saat ganti hari: kuis pemulihan HP (MathQuiz, dilewati kalau HP penuh), layar langsung gelap,
-    ///   teks besar "DAY n" muncul, lalu level berikutnya dimulai. Setelah level 10: layar VICTORY.
+    /// - Saat ganti hari: kuis pemulihan HP (MathQuiz, selalu muncul, juga saat HP penuh), layar langsung gelap,
+    ///   teks besar "DAY n" muncul, lalu level berikutnya dimulai. Setelah level 20: layar VICTORY.
     /// - Nilai koin naik seiring level (CoinReward). Biaya upgrade naik per status (UpgradePanel.StatCost).
     /// </summary>
     public class GameManager : MonoBehaviour
@@ -23,7 +23,7 @@ namespace SowShield
         /// <summary>True setelah layar VICTORY muncul (menu pause tidak boleh melanjutkan game).</summary>
         public static bool GameEnded { get; private set; }
 
-        public const int MaxLevel = 30;
+        public const int MaxLevel = 20;
         const float FadeIn = 0.3f;    // layar menggelap
         const float TextHold = 1.7f;  // teks "DAY n" terlihat penuh
         const float FadeOut = 0.35f;  // layar terang kembali
@@ -92,8 +92,12 @@ namespace SowShield
                 victoryMenu.onClick.AddListener(() => LoadScene(SceneNames.Lobby));
             // Lanjutkan dari simpanan progres (CONTINUE di lobby / Game Over), bila ada.
             var save = SaveGame.Load();
-            if (save != null && save.level >= 1 && save.level <= MaxLevel)
+            if (save != null && save.level >= 1)
+            {
+                // Simpanan dari versi 30 level: lanjut di level terakhir yang sekarang, progresnya tetap.
+                save.level = Mathf.Min(save.level, MaxLevel);
                 ApplySave(save);
+            }
             StartCoroutine(ShowDay(DayCount));
         }
 
@@ -213,6 +217,27 @@ namespace SowShield
         {
             if (GameEnded || player == null || player.Downed)
                 return;
+            SaveGame.Save(Progress());
+        }
+
+        /// <summary>
+        /// Pemain mati karena kehabisan kesempatan di kuis bangkit (MathQuiz): CONTINUE mengulang hari yang sama dengan
+        /// HP penuh. Koin, kill, dan status kembali ke checkpoint terakhir hari ini. Bila hari berganti saat pemain
+        /// masih jatuh, checkpoint hari ini belum ada, jadi dibuat dari keadaan sekarang.
+        /// </summary>
+        public void SaveForRetry()
+        {
+            if (player == null)
+                return;
+            var s = SaveGame.Load();
+            if (s == null || s.level != DayCount)
+                s = Progress();
+            s.hp = s.maxHp;
+            SaveGame.Save(s);
+        }
+
+        SaveData Progress()
+        {
             var up = FindFirstObjectByType<UpgradePanel>(FindObjectsInactive.Include);
             var data = new SaveData
             {
@@ -228,7 +253,7 @@ namespace SowShield
             };
             if (up)
                 (data.atkPoints, data.hpPoints, data.armorPoints, data.magicPoints) = up.Points;
-            SaveGame.Save(data);
+            return data;
         }
 
         IEnumerator Fade(float from, float to, float seconds)

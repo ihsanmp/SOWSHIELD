@@ -112,6 +112,7 @@ namespace SowShield
         /// satu tingkat lebih sulit; game tetap berjalan. Benar: bangkit dengan setengah HP. EXIT: game over.</summary>
         public bool Downed { get; private set; }
         const float ReviveInvuln = 1.5f; // detik kebal setelah bangkit
+        const int ReviveTries = 5; // jawaban salah di kuis bangkit sebelum pemain mati
         float _invulnUntil;
         readonly List<(SpriteRenderer renderer, Color color)> _downedTint = new List<(SpriteRenderer, Color)>();
 
@@ -575,8 +576,10 @@ namespace SowShield
                 r.color = r.color * new Color(0.6f, 0.6f, 0.6f, 0.55f);
             }
             Debug.Log("Pemain jatuh: kuis bangkit (game tetap berjalan)");
-            quiz.Ask("YOU FELL!", "Answer correctly to get back up with half your HP.\nThe game keeps running!",
-                false, Revive, false, 1, "Press R to try again, quick!");
+            // Salah ReviveTries kali: pemain mati, lalu CONTINUE di layar Game Over mengulang hari yang sama (MathQuiz).
+            quiz.Ask("YOU FELL!", "Answer correctly to get back up with half your HP.\n" +
+                $"{ReviveTries} wrong answers and you die. The game keeps running!",
+                false, Revive, false, 1, "Press R, quick!", ReviveTries);
         }
 
         void Revive()

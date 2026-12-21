@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SowShield
 {
     /// <summary>
-    /// Bola api naga (boss level 30), sama dengan versi web (modifikasi/fireball.gd). Ditembakkan ke arah pemain
+    /// Bola api naga (boss level 20), sama dengan versi web (modifikasi/fireball.gd). Ditembakkan ke arah pemain
     /// (atau depan kandang) saat naga menyerang, di darat maupun dari udara. Meledak saat mengenai pemain, kandang,
     /// atau tanah; ledakan di tanah juga melukai pemain yang dekat.
     /// </summary>

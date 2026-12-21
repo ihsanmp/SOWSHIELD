@@ -4,10 +4,10 @@ using UnityEngine;
 namespace SowShield
 {
     /// <summary>
-    /// Progress bar 30 level di tengah atas layar (sama dengan versi web, modifikasi/level_bar.gd).
+    /// Progress bar 20 level di tengah atas layar (sama dengan versi web, modifikasi/level_bar.gd).
     /// Tiap kotak = satu level: yang selesai berwarna emas, level sekarang terisi sesuai musuh yang sudah
     /// dikalahkan dan diberi bingkai putih, level boss (tiap 5 level) berbingkai merah (tanpa gambar boss).
-    /// Di bawahnya: "LEVEL 3 / 10 · Enemies left: 4" (merah dengan "BOSS!" di level boss).
+    /// Di bawahnya: "LEVEL 3 / 20 · Enemies left: 4" (merah dengan "BOSS!" di level boss).
     /// Bagian-bagiannya dibuat oleh SowShieldBuilder; diisi GameManager lewat SetProgress().
     /// </summary>
     public class LevelBar : MonoBehaviour
@@ -17,9 +17,9 @@ namespace SowShield
         [Tooltip("Bingkai putih yang mengikuti level sekarang.")]
         public RectTransform highlight;
         public TMP_Text info;
-        public float segmentWidth = 38f;
-        public float segmentStep = 41f;
-        public int[] bossLevels = { 5, 10, 15, 20, 25, 30 };
+        public float segmentWidth = 19f;
+        public float segmentStep = 21f;
+        public int[] bossLevels = { 5, 10, 15, 20 };
         [Tooltip("Bingkai putih lebih lebar sekian piksel di tiap sisi kotak.")]
         public float highlightPad = 2f;
 
