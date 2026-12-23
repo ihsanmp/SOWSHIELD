@@ -300,6 +300,8 @@ namespace SowShield
                 main.AddKill();
                 if (isElite)
                     main.AddEliteKill();
+                if (flying)
+                    main.AddFlyerKill();
             }
             Destroy(gameObject);
         }

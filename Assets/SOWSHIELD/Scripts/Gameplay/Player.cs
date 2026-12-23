@@ -543,6 +543,7 @@ namespace SowShield
                 }
             }
             CurrentHp -= reduced;
+            HpLostTotal += reduced;
             if (hpBar)
                 hpBar.SetHp(CurrentHp);
             PlaySfx(hurtClip, 0.7f);
@@ -582,6 +583,9 @@ namespace SowShield
                 false, Revive, false, 1, "Press R, quick!", ReviveTries);
         }
 
+        /// <summary>Jumlah nyawa yang hilang sejak game dimulai (achievement "Untouchable", GameManager).</summary>
+        public int HpLostTotal { get; private set; }
+
         void Revive()
         {
             if (!Downed)
@@ -595,6 +599,7 @@ namespace SowShield
             _downedTint.Clear();
             if (hpBar)
                 hpBar.SetHp(CurrentHp);
+            Achievements.Add(Achievements.Stat.Revives);
             Debug.Log($"Pemain bangkit: HP {CurrentHp}/{maxHp}");
         }
 
@@ -665,6 +670,7 @@ namespace SowShield
         public void CastMagic()
         {
             _magicCd = magicCooldown;
+            Achievements.Add(Achievements.Stat.Magic);
             StartCastPose();
             var bossDamage = magicBossDamage[Mathf.Clamp(MagicLevel, 1, magicBossDamage.Length) - 1];
             PlaySfx(boomClip, 1f);

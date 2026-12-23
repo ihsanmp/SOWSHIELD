@@ -23,7 +23,7 @@ Kontrol (dibuat lebih mudah dari versi asli, lihat `Scripts/Core/GameInput.cs`):
 | Kuis | 1-4 memilih jawaban, R soal baru (setelah salah), Esc membatalkan kuis upgrade | |
 | Layar penuh | F11 | |
 
-**Achievement:** tombol piala di kanan atas menu utama membuka 12 achievement (mis. kalahkan 5 boss, capai level 20, menang 10 kali) dengan logo dan kemajuannya. Angkanya dikumpulkan dari semua permainan dan disimpan terpisah dari simpanan progres (`Scripts/Core/Achievements.cs`), jadi START, RESTART, dan VICTORY tidak menghapusnya. Saat terbuka, pemberitahuan muncul di bawah layar (`AchievementToast`). Logo dibuat `alat/buat_achievement.py` di proyek web.
+**Achievement:** tombol piala di kanan atas menu utama membuka 24 achievement dalam 2 halaman (tombol < dan > atau panah kiri/kanan), mis. kalahkan tiap boss (ksatria hari 5, Giant Goblin hari 10, golem hari 15, naga hari 20), capai level 5/10/15/20, menang di HARD, selesaikan hari tanpa kehilangan nyawa, dengan logo dan kemajuannya. Angkanya dikumpulkan dari semua permainan dan disimpan terpisah dari simpanan progres (`Scripts/Core/Achievements.cs`), jadi START, RESTART, dan VICTORY tidak menghapusnya. Saat terbuka, pemberitahuan muncul di bawah layar (`AchievementToast`). Logo dibuat `alat/buat_achievement.py` di proyek web.
 
 
 ## Perubahan gameplay (sama dengan versi web)

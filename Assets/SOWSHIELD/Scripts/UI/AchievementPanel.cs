@@ -2,13 +2,15 @@ using System;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace SowShield
 {
     /// <summary>
-    /// Daftar ACHIEVEMENTS di menu utama: tombol piala di kanan atas dan panel 12 achievement (2 kolom) dengan logo,
-    /// keterangan, dan kemajuan. Ditutup dengan CLOSE atau Esc. Sama dengan versi web (achievement_panel.gd).
+    /// Daftar ACHIEVEMENTS di menu utama: tombol piala di kanan atas dan panel 12 achievement per halaman (2 kolom)
+    /// dengan logo, keterangan, dan kemajuan. Halaman diganti dengan tombol &lt; dan &gt; atau panah kiri/kanan.
+    /// Ditutup dengan CLOSE atau Esc. Sama dengan versi web (achievement_panel.gd).
     /// </summary>
     public class AchievementPanel : MonoBehaviour
     {
@@ -22,6 +24,7 @@ namespace SowShield
         }
 
         public const float FillWidth = 422f;
+        public const int PerPage = 12;
 
         static readonly Color TitleColor = new Color32(0xff, 0xd2, 0x57, 0xff);
         static readonly Color BodyColor = new Color32(0xff, 0xf1, 0xd0, 0xff);
@@ -32,18 +35,27 @@ namespace SowShield
         public TMP_Text countLabel;
         public GameObject overlay;
         public Button closeButton;
+        public Button prevButton, nextButton;
+        public TMP_Text pageLabel;
         public TMP_Text summaryLabel;
         public Sprite frameDone, frameLocked;
-        [Tooltip("Kartu, logo, dan logo terkunci; urutannya sama dengan Achievements.List.")]
+        [Tooltip("Kartu satu halaman (PerPage). Logo dan logo terkunci: urutannya sama dengan Achievements.List.")]
         public Card[] cards;
         public Sprite[] icons, lockedIcons;
 
+        int _page;
+
         public bool IsOpen => overlay.activeSelf;
+        public int PageCount => (Achievements.List.Length + PerPage - 1) / PerPage;
 
         void Awake()
         {
             openButton.onClick.AddListener(Open);
             closeButton.onClick.AddListener(Close);
+            prevButton.onClick.AddListener(() => TurnPage(-1));
+            nextButton.onClick.AddListener(() => TurnPage(1));
+            prevButton.gameObject.SetActive(PageCount > 1);
+            nextButton.gameObject.SetActive(PageCount > 1);
             overlay.SetActive(false);
             countLabel.text = $"{Achievements.UnlockedCount}/{Achievements.List.Length}";
         }
@@ -51,17 +63,44 @@ namespace SowShield
         public void Open()
         {
             summaryLabel.text = $"{Achievements.UnlockedCount} / {Achievements.List.Length} unlocked";
-            for (var i = 0; i < cards.Length; i++)
-                Fill(cards[i], Achievements.List[i], i);
+            _page = 0;
+            ShowPage();
             overlay.SetActive(true);
         }
 
         public void Close() => overlay.SetActive(false);
 
+        /// <summary>Halaman berputar: &gt; di halaman terakhir kembali ke halaman pertama.</summary>
+        public void TurnPage(int step)
+        {
+            _page = ((_page + step) % PageCount + PageCount) % PageCount;
+            ShowPage();
+        }
+
+        void ShowPage()
+        {
+            var first = _page * PerPage;
+            for (var k = 0; k < cards.Length; k++)
+            {
+                var i = first + k;
+                var shown = i < Achievements.List.Length;
+                cards[k].frame.gameObject.SetActive(shown);
+                if (shown)
+                    Fill(cards[k], Achievements.List[i], i);
+            }
+            pageLabel.text = PageCount > 1 ? $"PAGE {_page + 1} / {PageCount}" : "";
+        }
+
         void Update()
         {
-            if (IsOpen && GameInput.MenuPressed)
+            if (!IsOpen)
+                return;
+            if (GameInput.MenuPressed)
                 Close();
+            else if (Keyboard.current != null && Keyboard.current.leftArrowKey.wasPressedThisFrame)
+                TurnPage(-1);
+            else if (Keyboard.current != null && Keyboard.current.rightArrowKey.wasPressedThisFrame)
+                TurnPage(1);
         }
 
         void Fill(Card card, Achievements.Item item, int index)

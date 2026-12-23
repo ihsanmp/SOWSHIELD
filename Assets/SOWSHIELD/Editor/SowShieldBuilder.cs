@@ -915,9 +915,10 @@ namespace SowShield.EditorTools
             TextAt(box.transform, "Title", "ACHIEVEMENTS", 0f, 10f, 1100f, 40f, 30f, Yellow, TextAlignmentOptions.Center)
                 .GetComponent<TextOutline>().outlineWidth = 0.25f;
             panel.summaryLabel = TextAt(box.transform, "Summary", "", 876f, 18f, 200f, 28f, 17f, Body, TextAlignmentOptions.Right);
-            panel.cards = Achievements.List.Select((item, i) =>
+            // Satu halaman kartu (12); AchievementPanel mengisinya sesuai halaman yang dibuka.
+            panel.cards = Achievements.List.Take(AchievementPanel.PerPage).Select((item, i) =>
             {
-                var frame = ImageAt(box.transform, item.id, panel.frameLocked, 22f + (i % 2) * 534f, 60f + (i / 2) * 82f, 522f, 76f);
+                var frame = ImageAt(box.transform, "Card" + (i + 1), panel.frameLocked, 22f + (i % 2) * 534f, 60f + (i / 2) * 82f, 522f, 76f);
                 var t = frame.transform;
                 var track = ImageAt(t, "Track", S("Achievements/round.png"), 84f, 55f, 426f, 12f, new Color32(0x3a, 0x1a, 0x08, 0xff));
                 return new AchievementPanel.Card
@@ -931,6 +932,9 @@ namespace SowShield.EditorTools
                 };
             }).ToArray();
             panel.closeButton = BrownButton(box.transform, "Close", "CLOSE", 450f, 564f, 200f, 44f, 22f);
+            panel.prevButton = BrownButton(box.transform, "PrevPage", "<", 354f, 564f, 80f, 44f, 22f);
+            panel.nextButton = BrownButton(box.transform, "NextPage", ">", 666f, 564f, 80f, 44f, 22f);
+            panel.pageLabel = TextAt(box.transform, "Page", "", 22f, 570f, 260f, 32f, 17f, Body, TextAlignmentOptions.Left);
             overlay.gameObject.SetActive(false);
         }
 

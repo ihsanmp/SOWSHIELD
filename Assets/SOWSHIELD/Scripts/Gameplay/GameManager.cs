@@ -114,6 +114,8 @@ namespace SowShield
                 levelBar.SetProgress(DayCount, spawner.LevelFraction(), spawner.EnemiesLeft());
         }
 
+        int _hpLostAtStart; // player.HpLostTotal saat level ini dimulai (achievement "Untouchable")
+
         /// <summary>Nilai satu koin (dalam koin): level 1-3 x1, level 4-6 x2, dst.</summary>
         public int CoinReward() => 1 + (DayCount - 1) / 3;
 
@@ -149,6 +151,9 @@ namespace SowShield
         /// <summary>Dipanggil EnemySpawner saat semua musuh level ini sudah dikalahkan.</summary>
         public void LevelCleared()
         {
+            // Achievement "Untouchable": hari ini selesai tanpa nyawa berkurang (serangan yang ditahan armor tidak dihitung).
+            if (player && player.HpLostTotal == _hpLostAtStart && !player.Downed)
+                Achievements.Add(Achievements.Stat.Flawless);
             if (DayCount >= MaxLevel)
             {
                 ShowVictory();
@@ -188,6 +193,8 @@ namespace SowShield
             if (spawner)
                 spawner.StartLevel();
             Achievements.Reach(Achievements.Stat.Level, level);
+            if (player)
+                _hpLostAtStart = player.HpLostTotal;
             // Checkpoint: progres disimpan di awal tiap level.
             SaveProgress();
         }
@@ -288,6 +295,8 @@ namespace SowShield
             // Permainan tamat: simpanan dihapus, RESTART memulai dari level 1.
             SaveGame.Clear();
             Achievements.Add(Achievements.Stat.Wins);
+            if (GameSettings.Difficulty == 2)
+                Achievements.Add(Achievements.Stat.HardWins);
             if (upgradePanel)
                 upgradePanel.SetActive(false);
             if (victoryStats)
@@ -333,13 +342,24 @@ namespace SowShield
             Achievements.Add(Achievements.Stat.Elites, amount);
         }
 
-        /// <summary>Dipanggil boss saat kalah (BossEnemy), setelah AddKill. Boss hari terakhir adalah naga.</summary>
+        /// <summary>
+        /// Dipanggil boss saat kalah (BossEnemy), setelah AddKill. Boss per hari: ksatria (5), Giant Goblin (10),
+        /// golem (15), naga (20, hari terakhir).
+        /// </summary>
         public void AddBossKill()
         {
             Achievements.Add(Achievements.Stat.Bosses);
-            if (DayCount == MaxLevel)
-                Achievements.Add(Achievements.Stat.Dragons);
+            switch (DayCount)
+            {
+                case 5: Achievements.Add(Achievements.Stat.Knights); break;
+                case 10: Achievements.Add(Achievements.Stat.Giants); break;
+                case 15: Achievements.Add(Achievements.Stat.Golems); break;
+                case MaxLevel: Achievements.Add(Achievements.Stat.Dragons); break;
+            }
         }
+
+        /// <summary>Dipanggil monster terbang (Enemy, ptero) saat kalah, setelah AddKill.</summary>
+        public void AddFlyerKill() => Achievements.Add(Achievements.Stat.Flyers);
 
         void UpdateKillLabel()
         {
