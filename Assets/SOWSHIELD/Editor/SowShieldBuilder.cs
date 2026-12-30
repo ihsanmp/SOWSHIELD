@@ -888,13 +888,34 @@ namespace SowShield.EditorTools
             lobby.continueButton = cont.GetComponent<RectTransform>();
             lobby.startButton = start.GetComponent<RectTransform>();
             lobby.settingButton = setting.GetComponent<RectTransform>();
-            BuildAchievements(ui);
+            BuildExit(ui);
             EventSystemObject();
             return SaveScene(scene, SceneNames.Lobby);
         }
 
         static Sprite[] AchievementIcons(string suffix) =>
             Achievements.List.Select(a => S("Achievements/" + a.id + suffix + ".png")).ToArray();
+
+        /// <summary>
+        /// Tombol keluar di kiri bawah lobby dan konfirmasinya (ukuran sama dengan exit_dialog.gd). Panel ACHIEVEMENTS
+        /// dibuat di antaranya: menutupi tombol keluar, sedangkan konfirmasi keluar menutupi tombol piala.
+        /// </summary>
+        static void BuildExit(Transform ui)
+        {
+            var exit = ui.gameObject.AddComponent<ExitDialog>();
+            exit.openButton = BrownButton(ui, "Exit", "", 16f, 560f, 72f, 72f, 12f);
+            ImageAt(exit.openButton.transform, "Icon", S("UI/power.png"), 11f, 11f, 50f, 50f);
+            BuildAchievements(ui);
+            var overlay = ImageAt(ui, "ExitDialog", null, 0f, 0f, Px.ScreenW, Px.ScreenH, new Color(0f, 0f, 0f, OverlayDim + 0.02f));
+            overlay.raycastTarget = true;
+            exit.overlay = overlay.gameObject;
+            var box = ImageAt(overlay.transform, "Panel", S("UI/panel_brown.png"), 316f, 214f, 520f, 220f).transform;
+            TextAt(box, "Title", "EXIT", 0f, 16f, 520f, 40f, 30f, Yellow, TextAlignmentOptions.Center);
+            TextAt(box, "Question", "Exit the game?", 0f, 74f, 520f, 40f, 24f, Body, TextAlignmentOptions.Center);
+            exit.cancelButton = BrownButton(box, "Cancel", "CANCEL", 44f, 144f, 204f, 50f, 22f);
+            exit.confirmButton = BrownButton(box, "Confirm", "CONFIRM", 272f, 144f, 204f, 50f, 22f);
+            overlay.gameObject.SetActive(false);
+        }
 
         /// <summary>Tombol piala di kanan atas lobby dan panel ACHIEVEMENTS (ukuran sama dengan achievement_panel.gd).</summary>
         static void BuildAchievements(Transform ui)
